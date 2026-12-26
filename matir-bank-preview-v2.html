@@ -1,0 +1,80 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>মাটির ব্যাংক</title>
+<style>
+:root{--bg:#eef3ee;--card:#fff;--ink:#14332b;--clay:#a9482f;--leaf:#1f6b4f;--coin:#e4ad2f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f221d;--card:#19332b;--ink:#e8f1ea;--clay:#d9775a;--leaf:#69c29b;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:520px;margin:auto}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:24px 0 8px}
+#pot{width:190px;height:190px;margin:12px auto;border:6px solid var(--clay);border-radius:45% 45% 50% 50%;position:relative;overflow:hidden}
+#fill{position:absolute;bottom:0;left:0;right:0;background:var(--coin);height:0;transition:height .5s}
+.c{text-align:center}input,select,button{font:inherit;width:100%;padding:11px;margin:4px 0;border-radius:8px;border:1px solid var(--leaf);background:var(--card);color:var(--ink)}
+button{background:var(--leaf);color:var(--bg);border:0;font-weight:bold}
+li{display:flex;justify-content:space-between;gap:8px;background:var(--card);padding:8px 12px;margin:4px 0;border-radius:8px}
+ul{padding:0}li button{width:auto;margin:0;padding:0 10px;background:none;color:var(--clay)}
+textarea{width:100%;font:inherit;background:var(--card);color:var(--ink)}.bar{height:8px;background:var(--coin);border-radius:4px}[hidden]{display:none}
+</style></head><body>
+<h1>মাটির ব্যাংক</h1>
+<div id="pot"><div id="fill"></div></div>
+<p class="c" id="goalText"></p>
+<p class="c" id="sum"></p>
+<p class="c" id="daily"></p><p class="c" id="streak"></p><p id="tip"></p>
+<h2>হিসাব লিখুন</h2>
+<select id="type"><option value="out">খরচ</option><option value="in">আয়</option><option value="save">সঞ্চয়</option></select>
+<select id="cat"><option>খাবার</option><option>যাতায়াত</option><option>বিল</option><option>কেনাকাটা</option><option>অন্যান্য</option></select>
+<input id="amt" type="number" inputmode="decimal" min="1" placeholder="টাকার পরিমাণ">
+<input id="note" placeholder="নোট (ঐচ্ছিক)">
+<button id="add">যোগ করুন</button>
+<h2>লক্ষ্য ও বাজেট</h2>
+<label>সঞ্চয়ের লক্ষ্য (টাকা)<input id="goal" type="number" min="0"></label>
+<label>মাসিক খরচের বাজেট<input id="budget" type="number" min="0"></label>
+<h2>এ মাসে কোথায় খরচ</h2><div id="report"></div>
+<h2>সাম্প্রতিক হিসাব</h2><ul id="list"></ul>
+<h2>ব্যাকআপ</h2><textarea id="box" rows="3" placeholder="ব্যাকআপের লেখা"></textarea>
+<button id="exp">ব্যাকআপ তৈরি করুন</button><button id="imp">ব্যাকআপ ফিরিয়ে আনুন</button><p id="msg"></p>
+<script>// ডেটার গঠন বদলালে DATA_VERSION বাড়ান এবং migrate()-এ পুরোনো ডেটা রূপান্তর করুন। KEY বদলাবেন না।
+const KEY='matir-v1',DATA_VERSION=2;
+function migrate(o){
+ if(!o||!Array.isArray(o.items))throw Error('bad data');
+ if((o.v||1)<2)o.items.forEach(x=>x.note=x.note||'');
+ return Object.assign({goal:0,budget:0},o,{v:DATA_VERSION});
+}
+let d={v:DATA_VERSION,goal:0,budget:0,items:[]};
+try{const raw=localStorage.getItem(KEY);if(raw)d=migrate(JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){alert('সেভ করা যায়নি')}}
+
+const $=id=>document.getElementById(id),tk=n=>'৳'+n.toLocaleString('bn-BD');
+const tips=['বাজারে যাওয়ার আগে তালিকা করুন।','কিছু কেনার আগে ২৪ ঘণ্টা ভাবুন।','আয় হাতে পেলেই আগে সঞ্চয় সরিয়ে রাখুন।','বাইরের খাবারের বদলে টিফিন নিন।','ব্যবহার না করা সাবস্ক্রিপশন বন্ধ করুন।','ঘর থেকে বেরোলে বাতি ও ফ্যান বন্ধ করুন।','খুচরা টাকা প্রতিদিন আলাদা রাখুন।'];
+function draw(){
+ const now=new Date(),month=d.items.filter(x=>{const t=new Date(x.t);return t.getMonth()==now.getMonth()&&t.getFullYear()==now.getFullYear()});
+ const total=(a,k)=>a.filter(x=>x.type==k).reduce((s,x)=>s+x.amt,0);
+ const saved=total(d.items,'save'),spent=total(month,'out');
+ $('fill').style.height=(d.goal?Math.min(100,saved/d.goal*100):0)+'%';
+ $('goalText').textContent=d.goal?`জমেছে ${tk(saved)}, লক্ষ্য ${tk(d.goal)}`:`জমেছে ${tk(saved)}। নিচে লক্ষ্য ঠিক করুন।`;
+ $('sum').textContent=`এ মাসে আয় ${tk(total(month,'in'))}, খরচ ${tk(spent)}`+(d.budget?(spent>d.budget?`। বাজেট ছাড়িয়েছে ${tk(spent-d.budget)}`:`। বাজেটে বাকি ${tk(d.budget-spent)}`):'');
+ $('tip').textContent='আজকের পরামর্শ: '+tips[now.getDate()%tips.length];
+ extras(month,spent);
+ $('list').innerHTML='';
+ d.items.slice(-30).reverse().forEach(x=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+  s.textContent=`${{in:'আয়',out:x.cat,save:'সঞ্চয়'}[x.type]}: ${tk(x.amt)}`+(x.note?` (${x.note})`:'');b.textContent='মুছুন';
+  b.onclick=()=>{d.items=d.items.filter(y=>y!==x);save();draw()};li.append(s,b);$('list').append(li)});
+}
+$('add').onclick=()=>{const amt=+$('amt').value;if(!(amt>0))return $('amt').focus();d.items.push({type:$('type').value,cat:$('cat').value,amt,note:$('note').value.trim(),t:Date.now()});$('amt').value=$('note').value='';save();draw()};
+$('type').onchange=()=>$('cat').hidden=$('type').value!='out';
+for(const k of ['goal','budget']){$(k).value=d[k]||'';$(k).onchange=()=>{d[k]=+$(k).value||0;save();draw()}}
+function extras(month,spent){
+ const now=new Date(),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
+ $('daily').textContent=d.budget?`আজ থেকে দিনে খরচ করতে পারেন ${tk(Math.max(0,Math.floor((d.budget-spent)/left)))}`:'';
+ const days=new Set(d.items.filter(x=>x.type=='save').map(x=>new Date(x.t).toDateString()));
+ let n=0;const day=new Date();if(!days.has(day.toDateString()))day.setDate(day.getDate()-1);
+ while(days.has(day.toDateString())){n++;day.setDate(day.getDate()-1)}
+ $('streak').textContent=n?`টানা ${n.toLocaleString('bn-BD')} দিন সঞ্চয় করেছেন`:'';
+ const sum={};month.filter(x=>x.type=='out').forEach(x=>sum[x.cat]=(sum[x.cat]||0)+x.amt);
+ $('report').innerHTML='';
+ Object.entries(sum).sort((a,b)=>b[1]-a[1]).forEach(([c,v])=>{const p=document.createElement('div'),bar=document.createElement('div');
+  p.textContent=`${c}: ${tk(v)}`;bar.className='bar';bar.style.width=v/spent*100+'%';$('report').append(p,bar)});
+}
+$('exp').onclick=()=>{$('box').value=JSON.stringify(d);$('box').select();$('msg').textContent='লেখাটা কপি করে নিরাপদ জায়গায় রাখুন।'};
+$('imp').onclick=()=>{try{d=migrate(JSON.parse($('box').value));save();$('goal').value=d.goal||'';$('budget').value=d.budget||'';draw();$('msg').textContent='হিসাব ফিরে এসেছে।'}catch(e){$('msg').textContent='লেখাটা ঠিক নেই। পুরো ব্যাকআপ পেস্ট করুন।'}};
+draw();
+</script></body></html>
