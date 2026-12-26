@@ -1,6 +1,8 @@
 // সংস্করণ ১.২: নিজের খাত, ধার-দেনা, মাসিক রিপোর্ট, পিন লক
 (()=>{
 const make=(tag,props={})=>Object.assign(document.createElement(tag),props);
+const card=make('div',{id:'total'});card.style.cssText='background:var(--card);border-radius:12px;padding:12px 16px;margin:12px 0';
+document.querySelector('h1').after(card);
 document.querySelector('#list').previousElementSibling.insertAdjacentHTML('beforebegin',`
 <h2>নিজের খাত</h2><input id="newcat" placeholder="খাতের নাম" maxlength="20"><button id="addcat">খাত যোগ করুন</button>
 <h2>ধার-দেনা</h2><select id="dtype"><option value="get">আমি পাব</option><option value="give">আমি দেব</option></select>
@@ -12,9 +14,14 @@ const hash=s=>[...'matir'+s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
 const now=new Date();
 $('month').value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 function render(){
+ const all=k=>d.items.filter(x=>x.type==k).reduce((s,x)=>s+x.amt,0);
+ const inc=all('in'),out=all('out'),sav=all('save');
+ card.replaceChildren(make('h2',{textContent:`হাতে আছে: ${tk(inc-out-sav)}`}),
+  ...[['মোট আয়',inc],['মোট খরচ',out],['মোট সঞ্চয়',sav]].map(([n,v])=>make('div',{textContent:`${n}: ${tk(v)}`})));
+ card.firstChild.style.margin='0 0 4px';
  d.cats=d.cats||[];d.debts=d.debts||[];
  const sel=$('cat'),old=sel.value;
- sel.replaceChildren(...['খাবার','যাতায়াত','বিল','কেনাকাটা','অন্যান্য',...d.cats].map(c=>make('option',{textContent:c,value:c})));
+ sel.replaceChildren(...['খাবার','যাতায়াত','বিল','কেনাকাটা','মায়ের ঔষধ','বাবার ঔষধ','অন্যান্য',...d.cats].map(c=>make('option',{textContent:c,value:c})));
  if(old)sel.value=old;
  $('debts').replaceChildren(...d.debts.map(x=>{const li=make('li');
   li.append(make('span',{textContent:`${x.name}: ${x.type=='get'?'পাব':'দেব'} ${tk(x.amt)}`}),
