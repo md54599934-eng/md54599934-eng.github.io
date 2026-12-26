@@ -1,0 +1,26 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6b4f"><link rel="icon" href="icon-192.png">
+<title>মাটির ব্যাংক</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<h1>মাটির ব্যাংক</h1>
+<div id="pot"><div id="fill"></div></div>
+<p class="c" id="goalText"></p>
+<p class="c" id="sum"></p>
+<p class="c" id="daily"></p><p class="c" id="streak"></p><p id="tip"></p>
+<h2>হিসাব লিখুন</h2>
+<select id="type"><option value="out">খরচ</option><option value="in">আয়</option><option value="save">সঞ্চয়</option></select>
+<select id="cat"><option>খাবার</option><option>যাতায়াত</option><option>বিল</option><option>কেনাকাটা</option><option>অন্যান্য</option></select>
+<input id="amt" type="number" inputmode="decimal" min="1" placeholder="টাকার পরিমাণ">
+<input id="note" placeholder="নোট (ঐচ্ছিক)">
+<button id="add">যোগ করুন</button>
+<h2>লক্ষ্য ও বাজেট</h2>
+<label>সঞ্চয়ের লক্ষ্য (টাকা)<input id="goal" type="number" min="0"></label>
+<label>মাসিক খরচের বাজেট<input id="budget" type="number" min="0"></label>
+<h2>এ মাসে কোথায় খরচ</h2><div id="report"></div>
+<h2>সাম্প্রতিক হিসাব</h2><ul id="list"></ul>
+<h2>ব্যাকআপ</h2><textarea id="box" rows="3" placeholder="ব্যাকআপের লেখা"></textarea>
+<button id="exp">ব্যাকআপ তৈরি করুন</button><button id="imp">ব্যাকআপ ফিরিয়ে আনুন</button><p id="msg"></p>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="features.js"></script></body></html>
