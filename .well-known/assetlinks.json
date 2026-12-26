@@ -1,12 +1,8 @@
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "com.example.matirbank",
-      "sha256_cert_fingerprints": [
-        "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
-      ]
-    }
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.md54599934_eng.twa",
+    "sha256_cert_fingerprints": ["49:C3:D3:AE:60:99:17:4D:C7:4B:54:B1:FD:8C:94:18:52:2E:06:94:01:67:D8:CF:C2:37:01:6C:21:58:24:EB"]
   }
-]
+}]
