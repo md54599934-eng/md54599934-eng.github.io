@@ -3,6 +3,9 @@
   "target": {
     "namespace": "android_app",
     "package_name": "io.github.md54599934_eng.twa",
-    "sha256_cert_fingerprints": ["49:C3:D3:AE:60:99:17:4D:C7:4B:54:B1:FD:8C:94:18:52:2E:06:94:01:67:D8:CF:C2:37:01:6C:21:58:24:EB"]
+    "sha256_cert_fingerprints": [
+      "5F:BF:6E:15:17:65:81:5B:2B:D8:23:FB:7E:67:56:08:08:10:A9:E0:0D:1A:F5:00:45:60:45:DD:79:38:33:50",
+      "49:C3:D3:AE:60:99:17:4D:C7:4B:54:B1:FD:8C:94:18:52:2E:06:94:01:67:D8:CF:C2:37:01:6C:21:58:24:EB"
+    ]
   }
 }]
