@@ -163,5 +163,23 @@ a.href='tips.html';a.textContent='টাকা বাঁচানোর সহ�
 a.style.cssText='display:block;text-align:center;color:var(--leaf);margin:24px 0';
 document.body.append(a);
 })();
-// অস্থায়ী: পিন রিসেট
-delete d.pin;save();document.getElementById('lock')?.remove();document.body.style.overflow='';
+// পিন ঠিক করা ও ভুলে গেলে রিসেট
+(()=>{
+function fix(){
+ const box=document.getElementById('lock');if(!box||box.dataset.ok)return;box.dataset.ok=1;
+ const pin=box.querySelector('input'),old=pin.oninput;
+ pin.oninput=()=>{pin.value=pin.value.replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));old()};
+ box.insertAdjacentHTML('beforeend','<button id="pf">পিন ভুলে গেছি</button><div id="pr" hidden><input id="pm" type="email" placeholder="অ্যাকাউন্টের ইমেইল"><input id="pw" type="password" placeholder="অ্যাকাউন্টের পাসওয়ার্ড"><button id="pgo">পিন মুছে খুলুন</button></div><p id="pe"></p>');
+ $('pf').onclick=()=>$('pr').hidden=false;
+ $('pgo').onclick=async()=>{
+  const mail=$('pm').value.trim().toLowerCase(),say=t=>$('pe').textContent=t;
+  if(!d.owner||mail!=d.owner)return say('এই ফোনের অ্যাকাউন্টের ইমেইল দিন।');
+  try{const base='https://www.gstatic.com/firebasejs/13.4.0/';
+   const [A,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
+   await F.signInWithEmailAndPassword(F.getAuth(A.getApps()[0]),mail,$('pw').value);
+   delete d.pin;save();box.remove();document.body.style.overflow='';
+  }catch(e){say('হয়নি। পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
+ };
+}
+new MutationObserver(fix).observe(document.body,{childList:true});fix();
+})();
