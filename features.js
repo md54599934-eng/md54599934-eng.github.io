@@ -85,3 +85,27 @@ $('theme').onchange=()=>{d.theme=$('theme').value;save();theme()};
 $('wipe').onclick=()=>{if(!confirm('সব হিসাব চিরতরে মুছে যাবে। আপনি কি নিশ্চিত?'))return;d.items=[];d.debts=[];d.goal=d.budget=0;save();$('goal').value=$('budget').value='';draw()};
 theme();
 })();
+// সংস্করণ ১.৪: ওষুধ ও কাজের রিমাইন্ডার
+(()=>{
+const nav=document.querySelector('header nav');
+const box=document.createElement('section');box.hidden=true;
+box.innerHTML='<h2>ওষুধ ও কাজ</h2><input id="tname" placeholder="যেমন: মায়ের প্রেসারের ওষুধ"><input id="ttime" type="time"><button id="tadd">যোগ করুন</button><ul id="tlist"></ul>';
+document.querySelector('header').after(box);
+const day=()=>new Date().toDateString();
+const cal=x=>{const n=new Date(),p=v=>String(v).padStart(2,'0'),s=n.getFullYear()+p(n.getMonth()+1)+p(n.getDate())+'T'+x.time.replace(':','')+'00';
+ return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(x.name)+'&dates='+s+'/'+s+'&recur=RRULE:FREQ%3DDAILY'};
+function list(){
+ d.tasks=d.tasks||[];$('tlist').replaceChildren(...d.tasks.sort((a,b)=>a.time.localeCompare(b.time)).map(x=>{
+  const li=document.createElement('li'),s=document.createElement('span');li.style.flexWrap='wrap';
+  s.textContent=(x.done==day()?'✅ ':'')+x.time+' '+x.name;s.style.width='100%';li.append(s);
+  const b=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.onclick=f;li.append(e)};
+  b('হয়েছে',()=>{x.done=day();save();list()});
+  b('অ্যালার্ম',()=>window.open(cal(x),'_blank'));
+  b('মুছুন',()=>{d.tasks=d.tasks.filter(y=>y!==x);save();list()});
+  return li}));
+}
+$('tadd').onclick=()=>{const name=$('tname').value.trim(),time=$('ttime').value;if(!name||!time)return $('tname').focus();d.tasks=d.tasks||[];d.tasks.push({name,time});save();$('tname').value=$('ttime').value='';list()};
+const m=document.createElement('button');m.textContent='ওষুধ ও কাজ';m.style.cssText='background:none;color:var(--ink);text-align:left;margin:0';
+nav.addEventListener('click',e=>{const mine=e.target===m;box.hidden=!mine;if(mine){document.querySelectorAll('body>section').forEach(v=>v.hidden=v!==box);nav.hidden=true;list()}});
+nav.prepend(m);
+})();
