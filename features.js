@@ -146,3 +146,11 @@ Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]).th
  });
 });
 })();
+// যোগাযোগ
+(()=>{
+const b=document.createElement('button');
+b.textContent='যোগাযোগ করুন';
+b.style.cssText='background:none;color:var(--ink);text-align:left;font-weight:normal;margin:0';
+b.onclick=()=>location.href='mailto:md54599934@gmail.com?subject='+encodeURIComponent('মাটির ব্যাংক');
+document.querySelector('header nav').append(b);
+})();
