@@ -154,3 +154,12 @@ b.style.cssText='background:none;color:var(--ink);text-align:left;font-weight:no
 b.onclick=()=>location.href='mailto:md54599934@gmail.com?subject='+encodeURIComponent('মাটির ব্যাংক');
 document.querySelector('header nav').append(b);
 })();
+// লগইন ঐচ্ছিক, পরামর্শের পাতার লিংক
+(()=>{
+const g=document.getElementById('gin');
+if(g)g.parentElement.style.display='none';
+const a=document.createElement('a');
+a.href='tips.html';a.textContent='টাকা বাঁচানোর সহজ উপায় পড়ুন';
+a.style.cssText='display:block;text-align:center;color:var(--leaf);margin:24px 0';
+document.body.append(a);
+})();
