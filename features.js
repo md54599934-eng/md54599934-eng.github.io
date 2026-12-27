@@ -163,3 +163,5 @@ a.href='tips.html';a.textContent='টাকা বাঁচানোর সহ�
 a.style.cssText='display:block;text-align:center;color:var(--leaf);margin:24px 0';
 document.body.append(a);
 })();
+// অস্থায়ী: পিন রিসেট
+delete d.pin;save();document.getElementById('lock')?.remove();document.body.style.overflow='';
