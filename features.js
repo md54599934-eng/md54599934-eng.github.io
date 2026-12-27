@@ -109,3 +109,26 @@ const m=document.createElement('button');m.textContent='ওষুধ ও কা�
 nav.addEventListener('click',e=>{const mine=e.target===m;box.hidden=!mine;if(mine){document.querySelectorAll('body>section').forEach(v=>v.hidden=v!==box);nav.hidden=true;list()}});
 nav.prepend(m);
 })();
+// সংস্করণ ১.৫: ইমেইল অ্যাকাউন্ট
+(()=>{
+const nav=document.querySelector('header nav');
+const box=document.createElement('section');box.hidden=true;
+box.innerHTML='<h2>অ্যাকাউন্ট</h2><p id="astat">লোড হচ্ছে…</p><div id="aout"><input id="amail" type="email" placeholder="ইমেইল"><input id="apass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"><button id="alogin">লগইন</button><button id="anew">নতুন অ্যাকাউন্ট খুলুন</button><button id="areset">পাসওয়ার্ড ভুলে গেছি</button></div><div id="ain" hidden><button id="abye">লগআউট</button><button id="adel">অ্যাকাউন্ট মুছুন</button></div><p>হিসাবের তথ্য এই ফোনেই থাকে, অ্যাকাউন্টে জমা হয় না।</p>';
+document.querySelector('header').after(box);
+const m=document.createElement('button');m.textContent='অ্যাকাউন্ট';m.style.cssText='background:none;color:var(--ink);text-align:left;margin:0';
+nav.addEventListener('click',e=>{const mine=e.target===m;box.hidden=!mine;if(mine){document.querySelectorAll('body>section').forEach(v=>v.hidden=v!==box);nav.hidden=true}});
+nav.prepend(m);
+const base='https://www.gstatic.com/firebasejs/13.4.0/';
+Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]).then(([A,F])=>{
+ const auth=F.getAuth(A.initializeApp({apiKey:'AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM',authDomain:'amar-hisab-91f6c.firebaseapp.com',projectId:'amar-hisab-91f6c',appId:'1:770808389818:web:445ba196c5354a625ba283'}));
+ const say=t=>$('astat').textContent=t;
+ const fail=e=>say('হয়নি। ইমেইল, পাসওয়ার্ড ও ইন্টারনেট দেখুন। ('+e.code+')');
+ F.onAuthStateChanged(auth,u=>{$('aout').hidden=!!u;$('ain').hidden=!u;say(u?'লগইন আছেন: '+u.email:'লগইন করা নেই')});
+ const go=fn=>fn(auth,$('amail').value.trim(),$('apass').value).then(()=>$('apass').value='').catch(fail);
+ $('alogin').onclick=()=>go(F.signInWithEmailAndPassword);
+ $('anew').onclick=()=>go(F.createUserWithEmailAndPassword);
+ $('areset').onclick=()=>F.sendPasswordResetEmail(auth,$('amail').value.trim()).then(()=>say('ইমেইল দেখুন (Spam ফোল্ডারও)।')).catch(fail);
+ $('abye').onclick=()=>F.signOut(auth);
+ $('adel').onclick=()=>{if(confirm('অ্যাকাউন্টটি চিরতরে মুছবেন?'))F.deleteUser(auth.currentUser).catch(e=>e.code=='auth/requires-recent-login'?say('আগে লগআউট করে আবার লগইন করুন, তারপর মুছুন।'):fail(e))};
+}).catch(()=>$('astat').textContent='অ্যাকাউন্টের জন্য ইন্টারনেট লাগবে।');
+})();
