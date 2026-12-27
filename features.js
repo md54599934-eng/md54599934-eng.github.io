@@ -53,3 +53,35 @@ function lock(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)lock()});
 render();lock();
 })();
+
+// সংস্করণ ১.৩: ⋮ মেনু, সেটিংস ও আলাদা পাতা
+(()=>{
+const make=(tag,props={})=>Object.assign(document.createElement(tag),props);
+const names={home:'হোম',debt:'ধার-দেনা',report:'মাসিক রিপোর্ট',set:'সেটিংস',help:'সাহায্য',about:'অ্যাপ সম্পর্কে'};
+const where={'হিসাব লিখুন':'home','সাম্প্রতিক হিসাব':'home','ধার-দেনা':'debt','এ মাসে কোথায় খরচ':'report','মাসিক রিপোর্ট':'report','লক্ষ্য ও বাজেট':'set','নিজের খাত':'set','ব্যাকআপ':'set','পিন লক':'set'};
+const views={};for(const k in names)views[k]=make('section',{hidden:k!='home'});
+const title=document.querySelector('h1');let cur='home';
+[...document.body.children].forEach(el=>{if(el===title||el.tagName=='SCRIPT'||el.id=='lock')return;if(el.tagName=='H2')cur=where[el.textContent]||cur;views[cur].append(el)});
+views.set.insertAdjacentHTML('afterbegin','<h2>থিম</h2><select id="theme"><option value="">ফোনের মতো</option><option value="light">হালকা</option><option value="dark">গাঢ়</option></select>');
+views.set.insertAdjacentHTML('beforeend','<h2>সব হিসাব মুছুন</h2><button id="wipe">সব মুছে ফেলুন</button>');
+views.help.innerHTML='<h2>সাহায্য</h2><p><b>হিসাব লেখা:</b> আয়, খরচ বা সঞ্চয় বাছুন, টাকার পরিমাণ লিখে যোগ করুন চাপুন।</p><p><b>বাজেট ও লক্ষ্য:</b> সেটিংসে লিখুন।</p><p><b>ব্যাকআপ:</b> সেটিংস থেকে লেখাটা কপি করে রাখুন। ফোন বদলালে সেটা পেস্ট করে ফিরিয়ে আনুন।</p>';
+views.about.innerHTML='<h2>অ্যাপ সম্পর্কে</h2><p>মাটির ব্যাংক, সংস্করণ ১.৩</p><p>প্রতিদিনের আয়, খরচ ও সঞ্চয়ের হিসাব। আপনার তথ্য আপনার ফোনেই থাকে।</p>';
+const head=make('header');head.style.cssText='display:flex;justify-content:space-between;align-items:center;position:relative';
+const dots=make('button',{textContent:'⋮',ariaLabel:'মেনু'}),menu=make('nav',{hidden:true});
+dots.style.cssText='width:44px;margin:0;font-size:1.6rem;background:none;color:var(--ink)';
+menu.style.cssText='position:absolute;right:0;top:48px;width:220px;background:var(--card);border:1px solid var(--leaf);border-radius:10px;padding:6px;z-index:5';
+const item=(text,fn)=>{const b=make('button',{textContent:text,onclick:()=>{menu.hidden=true;fn()}});b.style.cssText='background:none;color:var(--ink);text-align:left;font-weight:normal;margin:0';menu.append(b)};
+const show=k=>{for(const n in views)views[n].hidden=n!=k;scrollTo(0,0)};
+for(const k in names)item(names[k],()=>show(k));
+item('বন্ধুকে শেয়ার করুন',()=>{const url=location.origin+location.pathname;if(navigator.share)navigator.share({title:'মাটির ব্যাংক',url}).catch(()=>{});else prompt('লিংকটা কপি করুন',url)});
+item('প্রাইভেসি পলিসি',()=>location.href='privacy.html');
+dots.onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
+document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.hidden=true});
+title.before(head);head.append(title,dots,menu);head.after(...Object.values(views));
+const theme=()=>{const c={light:['#eef3ee','#fff','#14332b','#a9482f','#1f6b4f'],dark:['#0f221d','#19332b','#e8f1ea','#d9775a','#69c29b']}[d.theme];
+ ['bg','card','ink','clay','leaf'].forEach((n,i)=>c?document.documentElement.style.setProperty('--'+n,c[i]):document.documentElement.style.removeProperty('--'+n));
+ document.documentElement.style.colorScheme=d.theme||'';$('theme').value=d.theme||''};
+$('theme').onchange=()=>{d.theme=$('theme').value;save();theme()};
+$('wipe').onclick=()=>{if(!confirm('সব হিসাব চিরতরে মুছে যাবে। আপনি কি নিশ্চিত?'))return;d.items=[];d.debts=[];d.goal=d.budget=0;save();$('goal').value=$('budget').value='';draw()};
+theme();
+})();
