@@ -132,3 +132,17 @@ Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]).th
  $('adel').onclick=()=>{if(confirm('অ্যাকাউন্টটি চিরতরে মুছবেন?'))F.deleteUser(auth.currentUser).catch(e=>e.code=='auth/requires-recent-login'?say('আগে লগআউট করে আবার লগইন করুন, তারপর মুছুন।'):fail(e))};
 }).catch(()=>$('astat').textContent='অ্যাকাউন্টের জন্য ইন্টারনেট লাগবে।');
 })();
+// সংস্করণ ১.৭: ইমেইল যাচাই ছাড়া ঢোকা যাবে না
+(()=>{
+const base='https://www.gstatic.com/firebasejs/13.4.0/';
+Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]).then(([A,F])=>{
+ const auth=F.getAuth(A.getApps()[0]);
+ F.onAuthStateChanged(auth,async u=>{
+  if(!u||u.emailVerified)return;
+  if(d.owner==u.email.toLowerCase()&&!d.items.length){delete d.owner;save()}
+  await F.sendEmailVerification(u).catch(()=>{});
+  await F.signOut(auth);
+  $('gmsg').textContent='ইমেইলের যাচাই লিংকে চাপ দিন (Spam দেখুন), তারপর আবার লগইন করুন।';
+ });
+});
+})();
