@@ -214,3 +214,42 @@ function fix(){
 }
 new MutationObserver(fix).observe(document.body,{childList:true});fix();
 })();
+// সংস্করণ ২.০: পরিবার ও দোকান (টালি খাতা)
+(()=>{
+const el=(t,text,fn)=>{const e=document.createElement(t);if(text)e.textContent=text;if(fn)e.onclick=fn;return e};
+$('pot').style.display='none';
+const nav=document.querySelector('header nav'),head=document.querySelector('header');
+const tabs=el('div');tabs.style.cssText='display:flex;gap:8px';
+const shop=el('section');shop.hidden=true;
+shop.innerHTML='<h2 id="stotal"></h2><div id="smain"><input id="sname" placeholder="কাস্টমারের নাম"><input id="sphone" type="tel" placeholder="মোবাইল নম্বর (ঐচ্ছিক)"><button id="sadd">নতুন কাস্টমার</button><input id="sfind" placeholder="নাম খুঁজুন"><ul id="slist"></ul></div><div id="sone" hidden></div>';
+let cur=null;
+const bal=c=>c.tx.reduce((s,x)=>s+x.a,0);
+const status=n=>n>0?'পাবেন '+tk(n):n<0?'অগ্রিম '+tk(-n):'হিসাব শোধ';
+function draws(){
+ d.shop=d.shop||[];
+ $('stotal').textContent='মোট বাকি: '+tk(d.shop.reduce((s,c)=>s+Math.max(0,bal(c)),0));
+ $('smain').hidden=!!cur;$('sone').hidden=!cur;
+ if(!cur){const q=$('sfind').value.trim();
+  $('slist').replaceChildren(...d.shop.filter(c=>c.name.includes(q)).map(c=>{const li=el('li');li.append(el('span',c.name+': '+status(bal(c))),el('button','খাতা',()=>{cur=c;draws()}));return li}));return}
+ const amt=el('input');amt.type='number';amt.inputMode='decimal';amt.placeholder='টাকার পরিমাণ';
+ const note=el('input');note.placeholder='কী নিল (ঐচ্ছিক)';
+ const add=sign=>()=>{const a=+amt.value;if(!(a>0))return amt.focus();cur.tx.push({a:sign*a,note:note.value.trim(),t:Date.now()});save();draws()};
+ const list=el('ul');
+ cur.tx.slice().reverse().forEach(x=>{const li=el('li');
+  li.append(el('span',new Date(x.t).toLocaleDateString('bn-BD')+' '+(x.a>0?'বাকি ':'জমা ')+tk(Math.abs(x.a))+(x.note?' ('+x.note+')':'')),
+  el('button','মুছুন',()=>{if(confirm('এই হিসাবটি মুছবেন?')){cur.tx=cur.tx.filter(y=>y!==x);save();draws()}}));list.append(li)});
+ $('sone').replaceChildren(el('button','← সব কাস্টমার',()=>{cur=null;draws()}),el('h2',cur.name+': '+status(bal(cur))),amt,note,
+  el('button','বাকি দিলাম',add(1)),el('button','টাকা পেলাম',add(-1)));
+ if(cur.phone&&bal(cur)>0)$('sone').append(el('button','তাগাদা SMS পাঠান',()=>location.href='sms:'+cur.phone+'?body='+encodeURIComponent('আসসালামু আলাইকুম। আপনার কাছে বাকি '+tk(bal(cur))+'। সুবিধামতো পরিশোধ করবেন।')));
+ $('sone').append(list,el('button','কাস্টমার মুছুন',()=>{if(confirm(cur.name+' এর পুরো খাতা মুছবেন?')){d.shop=d.shop.filter(y=>y!==cur);cur=null;save();draws()}}));
+}
+const paint=s=>{[...tabs.children].forEach((b,i)=>b.style.opacity=(i==1)==s?1:.5)};
+tabs.append(el('button','পরিবার',()=>[...nav.children].find(b=>b.textContent=='হোম').click()),
+ el('button','দোকান',()=>{document.querySelectorAll('body>section').forEach(v=>v.hidden=v!==shop);shop.hidden=false;cur=null;draws();paint(true)}));
+head.after(tabs,shop);paint(false);
+nav.addEventListener('click',()=>{shop.hidden=true;paint(false)});
+document.body.append(shop);
+$('sadd').onclick=()=>{const name=$('sname').value.trim();if(!name)return $('sname').focus();d.shop.push({name,phone:$('sphone').value.trim(),tx:[]});save();$('sname').value=$('sphone').value='';draws()};
+$('sfind').oninput=draws;
+const w=$('wipe').onclick;$('wipe').onclick=()=>{const old=d.items;w();if(d.items!==old){d.shop=[];save()}};
+})();
