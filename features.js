@@ -253,3 +253,6 @@ $('sadd').onclick=()=>{const name=$('sname').value.trim();if(!name)return $('sna
 $('sfind').oninput=draws;
 const w=$('wipe').onclick;$('wipe').onclick=()=>{const old=d.items;w();if(d.items!==old){d.shop=[];save()}};
 })();
+// নতুন নাম
+document.title='আমার হিসাব টালি খাতা';
+document.querySelectorAll('h1').forEach(h=>h.textContent='আমার হিসাব টালি খাতা');
