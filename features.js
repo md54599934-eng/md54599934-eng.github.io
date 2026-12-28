@@ -387,3 +387,21 @@ s.click();done=true;clearInterval(t);
 },500);
 setTimeout(()=>clearInterval(t),10000);
 })();
+// বাটনের জায়গা ঠিক করা
+(function(){
+setTimeout(()=>{
+const els=[...document.querySelectorAll('button,a,div,span')];
+const shop=els.find(e=>e.children.length===0&&e.textContent.trim()==='দোকান');
+const fam=els.find(e=>e.children.length===0&&e.textContent.trim()==='পরিবার');
+if(!shop||!fam)return;
+const s=shop.closest('button,a')||shop;
+const f=fam.closest('button,a')||fam;
+if(s.parentNode!==f.parentNode)return;
+f.parentNode.appendChild(s);
+f.parentNode.style.display='flex';
+f.parentNode.style.gap='8px';
+s.style.order='-1';s.style.flex='1';
+f.style.order='0';f.style.flex='1';
+s.click();
+},1500);
+})();
