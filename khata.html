@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>দোকান খাতা</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:15px;background:#f4f4f4}
+input,button,select{width:100%;padding:12px;margin:6px 0;font-size:16px;box-sizing:border-box}
+button{background:#0a7a42;color:#fff;border:0;border-radius:8px}
+.card{background:#fff;padding:15px;border-radius:10px;margin:10px 0}
+.row{display:flex;gap:8px}.row button{background:#333}
+.baki{color:#c00}.joma{color:#0a7a42}
+</style></head><body>
+<h2>দোকান খাতা</h2>
+<div class="row">
+<button onclick="show('shop')">দোকানদার</button>
+<button onclick="show('cust')">কাস্টমার</button>
+</div>
+<div id="shop" class="card">
+<input id="email" placeholder="দোকানদারের ইমেইল">
+<input id="pass" type="password" placeholder="পাসওয়ার্ড">
+<button onclick="login()">ঢুকুন / নতুন হলে অ্যাকাউন্ট খুলুন</button>
+<div id="shopBox" style="display:none">
+<p>আপনার দোকানের কোড (কাস্টমারকে দেবেন):<br><b id="shopCode"></b></p>
+<input id="cphone" placeholder="কাস্টমারের মোবাইল নম্বর">
+<input id="cname" placeholder="কাস্টমারের নাম">
+<input id="amount" type="number" placeholder="টাকার পরিমাণ">
+<select id="type"><option value="baki">বাকি নিলো</option>
+<option value="joma">জমা দিলো</option></select>
+<button onclick="save()">সেভ করুন</button>
+<div id="list"></div></div></div>
+<div id="cust" class="card" style="display:none">
+<input id="scode" placeholder="দোকানের কোড">
+<input id="myphone" placeholder="আপনার মোবাইল নম্বর">
+<button onclick="view()">আমার হিসাব দেখুন</button>
+<div id="result"></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({
+apiKey:"AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM",
+authDomain:"amar-hisab-91f6c.firebaseapp.com",
+projectId:"amar-hisab-91f6c"});
+const db=firebase.firestore();let uid="";
+function show(id){
+document.getElementById('shop').style.display=id=='shop'?'block':'none';
+document.getElementById('cust').style.display=id=='cust'?'block':'none';}
+async function login(){
+const e=email.value.trim(),p=pass.value;
+try{await firebase.auth().signInWithEmailAndPassword(e,p);}
+catch(x){await firebase.auth().createUserWithEmailAndPassword(e,p);}
+uid=firebase.auth().currentUser.uid;
+shopCode.textContent=uid;shopBox.style.display='block';loadList();}
+async function save(){
+const phone=cphone.value.trim();
+if(!phone||!amount.value)return alert("নম্বর আর টাকা লিখুন");
+await db.collection('shops').doc(uid).collection('khata').doc(phone).set({
+name:cname.value.trim(),
+entries:firebase.firestore.FieldValue.arrayUnion({
+type:type.value,amount:Number(amount.value),
+date:new Date().toLocaleDateString('bn-BD')})},{merge:true});
+amount.value="";alert("সেভ হয়েছে");loadList();}
+function hisab(d){let bal=0,h="<h3>"+(d.name||"")+"</h3>";
+(d.entries||[]).forEach(x=>{
+bal+=x.type=='baki'?x.amount:-x.amount;
+h+=`<p class="${x.type}">${x.date} - ${x.type=='baki'?'বাকি':'জমা'}: ${x.amount} টাকা</p>`;});
+return h+"<h3>মোট বাকি: "+bal+" টাকা</h3>";}
+async function loadList(){
+const snap=await db.collection('shops').doc(uid).collection('khata').get();
+list.innerHTML="";
+snap.forEach(doc=>{list.innerHTML+=`<div class="card"><b>${doc.id}</b>${hisab(doc.data())}</div>`;});}
+async function view(){
+const doc=await db.collection('shops').doc(scode.value.trim())
+.collection('khata').doc(myphone.value.trim()).get();
+result.innerHTML=doc.exists?hisab(doc.data()):"কোনো হিসাব পাওয়া যায়নি";}
+</script></body></html>
