@@ -295,3 +295,25 @@ msg.innerHTML='হয়ে গেছে। '+n+' জন কাস্টমা�
 }catch(err){msg.textContent='হয়নি: '+err.message;}
 };
 })();
+// নিজে নিজে অনলাইনে পাঠানো
+(function(){
+const em=document.getElementById('kemail');
+const pw=document.getElementById('kpass');
+const btn=document.getElementById('ksync');
+if(!em||!pw||!btn)return;
+em.value=localStorage.getItem('kemail')||'';
+pw.value=localStorage.getItem('kpass')||'';
+const saveLogin=()=>{
+localStorage.setItem('kemail',em.value.trim());
+localStorage.setItem('kpass',pw.value);};
+em.oninput=saveLogin;pw.oninput=saveLogin;
+let last=JSON.stringify(d.shop),busy=false;
+setInterval(()=>{
+const now=JSON.stringify(d.shop);
+if(now===last||busy)return;
+last=now;
+if(!em.value.trim()||!pw.value)return;
+busy=true;saveLogin();btn.click();
+setTimeout(()=>busy=false,4000);
+},2000);
+})();
