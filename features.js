@@ -317,3 +317,34 @@ busy=true;saveLogin();btn.click();
 setTimeout(()=>busy=false,4000);
 },2000);
 })();
+// WhatsApp বাটন
+(function(){
+const btn=document.getElementById('ksync');
+if(!btn)return;
+const box=document.createElement('div');
+box.style.cssText='margin-top:12px';
+btn.parentNode.appendChild(box);
+const code=()=>{
+const m=document.body.innerText.match(/দোকানের কোড:\s*(\S+)/);
+return m?m[1]:'MlyMRXmqIqMIUICNOyYE6ycxjr22';};
+const list=()=>{
+if(Array.isArray(d.shop))return d.shop;
+for(const k in d.shop)if(Array.isArray(d.shop[k]))return d.shop[k];
+return[];};
+let last='';
+const draw=()=>{
+const cs=list().map(c=>{
+const vs=Object.values(c||{});
+const ph=String(c.phone||c.mobile||c.number||vs.find(v=>/^[+\d][\d\s-]{7,}$/.test(String(v)))||'').replace(/\D/g,'');
+const nm=c.name||vs.find(v=>typeof v==='string'&&!/^\d+$/.test(v))||'';
+return{nm,ph};}).filter(x=>x.ph.length>=8);
+const key=JSON.stringify(cs);
+if(key===last)return;last=key;
+box.innerHTML='<b>WhatsApp এ হিসাব পাঠান:</b><br>'+cs.map(x=>{
+let p=x.ph;
+if(p.length===8)p='230'+p;
+if(p.length===11&&p[0]==='0')p='88'+p;
+const t=encodeURIComponent('আসসালামু আলাইকুম '+x.nm+', আপনার বাকির হিসাব দেখতে এই লিংকে যান: https://md54599934-eng.github.io/khata.html তারপর কাস্টমার বাটনে চাপ দিয়ে দোকানের কোড '+code()+' আর আপনার মোবাইল নম্বর '+x.ph+' দিন।');
+return '<a href="https://wa.me/'+p+'?text='+t+'" target="_blank" style="display:inline-block;margin:4px;padding:8px 14px;background:#25D366;color:#fff;border-radius:8px;text-decoration:none">'+x.nm+' কে পাঠান</a>';}).join('');};
+draw();setInterval(draw,2000);
+})();
