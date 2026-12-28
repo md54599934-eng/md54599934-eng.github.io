@@ -183,3 +183,34 @@ function fix(){
 }
 new MutationObserver(fix).observe(document.body,{childList:true});fix();
 })();
+// সংস্করণ ২.১: সবার জন্য পিন রিসেট
+(()=>{
+const base='https://www.gstatic.com/firebasejs/13.4.0/';
+async function fire(){
+ const [A,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js')]);
+ const auth=F.getAuth(A.getApps()[0]);await auth.authStateReady();return{F,auth};
+}
+const setOld=$('setpin').onclick;
+$('setpin').onclick=async()=>{
+ const say=t=>$('pmsg').textContent=t;
+ try{const{auth}=await fire();
+  if(!auth.currentUser)return say('আগে ⋮ → অ্যাকাউন্টে লগইন করুন, তাহলে পিন ভুলে গেলে রিসেট করতে পারবেন।');
+  d.owner=auth.currentUser.email.toLowerCase();save();setOld();
+ }catch(e){say('পিন চালু করতে ইন্টারনেট লাগবে।')}
+};
+function fix(){
+ const b=$('pgo');if(!b||b.dataset.v)return;b.dataset.v=1;
+ b.onclick=async()=>{
+  const mail=$('pm').value.trim().toLowerCase(),say=t=>$('pe').textContent=t;
+  say('অপেক্ষা করুন…');
+  try{const{F,auth}=await fire();
+   const owner=d.owner||auth.currentUser?.email.toLowerCase();
+   if(!owner)return say('এই ফোনে কোনো অ্যাকাউন্ট যুক্ত নেই, তাই রিসেট করা যাচ্ছে না।');
+   if(mail!=owner)return say('যে ইমেইল দিয়ে পিন চালু করেছিলেন সেটা দিন।');
+   await F.signInWithEmailAndPassword(auth,mail,$('pw').value);
+   delete d.pin;d.owner=owner;save();document.getElementById('lock').remove();document.body.style.overflow='';
+  }catch(e){say('হয়নি। পাসওয়ার্ড ও ইন্টারনেট দেখুন।')}
+ };
+}
+new MutationObserver(fix).observe(document.body,{childList:true});fix();
+})();
