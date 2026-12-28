@@ -256,3 +256,42 @@ const w=$('wipe').onclick;$('wipe').onclick=()=>{const old=d.items;w();if(d.item
 // নতুন নাম
 document.title='আমার হিসাব টালি খাতা';
 document.querySelectorAll('h1').forEach(h=>h.textContent='আমার হিসাব টালি খাতা');
+// দোকান খাতা অনলাইন
+(function(){
+const load=s=>new Promise(r=>{const x=document.createElement('script');x.src=s;x.onload=r;document.head.append(x);});
+const box=document.createElement('div');
+box.innerHTML='<hr><h3>কাস্টমার অনলাইনে হিসাব দেখবে</h3>'+
+'<input id="kemail" placeholder="দোকানদারের ইমেইল" style="width:100%;padding:12px;margin:5px 0;box-sizing:border-box">'+
+'<input id="kpass" type="password" placeholder="পাসওয়ার্ড" style="width:100%;padding:12px;margin:5px 0;box-sizing:border-box">'+
+'<button id="ksync" style="width:100%;padding:12px">অনলাইনে পাঠান</button>'+
+'<p id="kmsg"></p>';
+document.getElementById('stotal').after(box);
+box.querySelector('#ksync').onclick=async()=>{
+const msg=box.querySelector('#kmsg');msg.textContent='পাঠানো হচ্ছে...';
+try{
+if(!window.firebase){
+await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+await load('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
+firebase.initializeApp({apiKey:"AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM",
+authDomain:"amar-hisab-91f6c.firebaseapp.com",projectId:"amar-hisab-91f6c"});}
+const e=box.querySelector('#kemail').value.trim();
+const p=box.querySelector('#kpass').value;
+try{await firebase.auth().signInWithEmailAndPassword(e,p);}
+catch(x){await firebase.auth().createUserWithEmailAndPassword(e,p);}
+const uid=firebase.auth().currentUser.uid;
+const db=firebase.firestore();let n=0;
+for(const c of d.shop){
+if(!c.phone)continue;
+await db.collection('shops').doc(uid).collection('khata')
+.doc(c.phone.trim()).set({name:c.name,entries:(c.tx||[]).map(x=>({
+type:x.a>0?'baki':'joma',amount:Math.abs(x.a),
+date:new Date(x.t).toLocaleDateString('bn-BD')}))});
+n++;}
+msg.innerHTML='হয়ে গেছে। '+n+' জন কাস্টমারের হিসাব গেছে।<br>'+
+'দোকানের কোড: <b>'+uid+'</b><br>'+
+'কাস্টমারকে এই লিংক আর কোডটা দাও:<br>'+
+'https://md54599934-eng.github.io/khata.html';
+}catch(err){msg.textContent='হয়নি: '+err.message;}
+};
+})();
