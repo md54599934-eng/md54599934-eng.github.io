@@ -348,3 +348,26 @@ const t=encodeURIComponent('আসসালামু আলাইকুম '+x.n
 return '<a href="https://wa.me/'+p+'?text='+t+'" target="_blank" style="display:inline-block;margin:4px;padding:8px 14px;background:#25D366;color:#fff;border-radius:8px;text-decoration:none">'+x.nm+' কে পাঠান</a>';}).join('');};
 draw();setInterval(draw,2000);
 })();
+// যার অ্যাপ তার নিজের দোকানের কোড
+(function(){
+const oldFetch=window.fetch;
+window.fetch=async function(...a){
+const r=await oldFetch.apply(this,a);
+try{
+const url=String(a[0]&&a[0].url||a[0]||'');
+const m=url.match(/shops\/([A-Za-z0-9]{20,})/);
+if(m)localStorage.setItem('kcode',m[1]);
+r.clone().text().then(t=>{
+const j=t.match(/"localId"\s*:\s*"([^"]+)"/);
+if(j)localStorage.setItem('kcode',j[1]);});
+}catch(e){}
+return r;};
+document.addEventListener('click',e=>{
+const a=e.target.closest('a[href*="wa.me"]');
+if(!a)return;
+const my=localStorage.getItem('kcode');
+if(!my){e.preventDefault();
+alert('আগে একবার অনলাইনে পাঠান বাটনে ক্লিক করুন, তাহলেই আপনার দোকানের কোড তৈরি হয়ে যাবে।');return;}
+a.href=a.href.replace('MlyMRXmqIqMIUICNOyYE6ycxjr22',my);
+},true);
+})();
