@@ -713,3 +713,68 @@ setInterval(() => {
     document.getElementById("reportClose2").onclick = () => d.remove();
   };
 }, 300);
+// দোকানদার আবেদন ফর্ম + সাইনবোর্ড অটো যাচাই
+setInterval(() => {
+  if (document.getElementById("shopApplyBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "shopApplyBtn";
+  btn.textContent = "দোকানদার অ্যাকাউন্ট খুলুন";
+  btn.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;padding:15px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold;cursor:pointer";
+  btn.onclick = () => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10003;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:16px";
+    const inp = (id, ph, type) => "<input id='" + id + "' type='" + (type || "text") + "' placeholder='" + ph + "' style='width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #5fd3a5;background:#123528;color:#fff;font-size:16px;box-sizing:border-box'>";
+    d.innerHTML = "<h2>দোকানদার অ্যাকাউন্ট</h2>" +
+      inp("apShop", "দোকানের নাম (সাইনবোর্ডে যেমন লেখা)") +
+      inp("apOwner", "মালিকের নাম") +
+      inp("apMobile", "মোবাইল নম্বর", "tel") +
+      inp("apAddress", "দোকানের ঠিকানা") +
+      inp("apEmail", "ইমেইল", "email") +
+      "<p>সাইনবোর্ডের পরিষ্কার ছবি দাও:</p>" +
+      "<input id='apPhoto' type='file' accept='image/*' style='width:100%;margin:6px 0;color:#fff'>" +
+      "<p id='apStatus'></p>" +
+      "<button id='apSubmit' style='width:100%;padding:15px;margin-top:10px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold'>যাচাই করে অ্যাকাউন্ট খুলুন</button>" +
+      "<button id='apClose' style='width:100%;padding:14px;margin-top:10px;border:none;border-radius:12px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+    d.querySelector("#apClose").onclick = () => d.remove();
+    d.querySelector("#apSubmit").onclick = async () => {
+      const shop = d.querySelector("#apShop").value.trim();
+      const email = d.querySelector("#apEmail").value.trim();
+      const photo = d.querySelector("#apPhoto").files[0];
+      const status = d.querySelector("#apStatus");
+      if (!shop || !email || !photo) { alert("দোকানের নাম, ইমেইল আর সাইনবোর্ডের ছবি অবশ্যই দিতে হবে"); return; }
+      status.textContent = "ছবির লেখা পড়া হচ্ছে, একটু অপেক্ষা করো...";
+      try {
+        if (!window.Tesseract) {
+          await new Promise((res, rej) => {
+            const s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+            s.onload = res; s.onerror = rej;
+            document.head.appendChild(s);
+          });
+        }
+        const { data } = await Tesseract.recognize(photo, "ben+eng");
+        const text = data.text.replace(/\s+/g, " ");
+        const words = shop.split(/\s+/).filter(w => w.length > 2);
+        const matched = words.some(w => text.includes(w));
+        if (matched) {
+          localStorage.setItem("shopApplication", JSON.stringify({
+            shop, email,
+            owner: d.querySelector("#apOwner").value.trim(),
+            mobile: d.querySelector("#apMobile").value.trim(),
+            address: d.querySelector("#apAddress").value.trim(),
+            status: "approved"
+          }));
+          alert("অনুমোদন হয়েছে। এবার এই ইমেইল দিয়ে রেজিস্টার করো: " + email);
+          d.remove();
+        } else {
+          status.textContent = "ছবিতে পড়া গেছে: " + text.slice(0, 120);
+          alert("সাইনবোর্ডের লেখার সাথে দোকানের নাম মিলেনি। পরিষ্কার ছবি দাও, নামটা সাইনবোর্ডে যেমন লেখা ঠিক তেমন লেখো।");
+        }
+      } catch (e) {
+        status.textContent = "যাচাই করা যায়নি, ইন্টারনেট চেক করে আবার চেষ্টা করো।";
+      }
+    };
+  };
+  document.body.appendChild(btn);
+}, 300);
