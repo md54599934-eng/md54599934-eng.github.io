@@ -1046,3 +1046,71 @@ setInterval(() => {
       "<button id='rgSubmit' style='width:100%;padding:15px;margin-top:10px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold'>যাচাই করে রেজিস্টার করুন</button>" +
       "<button id='rgClose' style='width:100%;padding:14px;margin-top:10px;border:none;border-radius:12px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
    
+    document.body.appendChild(d);
+    d.querySelector("#rgClose").onclick = () => d.remove();
+    d.querySelector("#rgSubmit").onclick = async () => {
+      const v = id => d.querySelector("#" + id).value.trim();
+      const photo = d.querySelector("#rgPhoto").files[0];
+      const status = d.querySelector("#rgStatus");
+      if (!v("rgShop") || !v("rgEmail") || v("rgPass").length < 6 || !photo) {
+        alert("দোকানের নাম, ইমেইল, ৬ অক্ষরের পাসওয়ার্ড আর সাইনবোর্ডের ছবি দাও"); return;
+      }
+      if (v("rgPass") !== v("rgPass2")) { alert("দুই পাসওয়ার্ড মিলেনি"); return; }
+      status.textContent = "সাইনবোর্ডের ছবি যাচাই হচ্ছে...";
+      try {
+        if (!window.Tesseract) await new Promise((res, rej) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          s.onload = res; s.onerror = rej; document.head.appendChild(s);
+        });
+        const { data } = await Tesseract.recognize(photo, "ben+eng");
+        const text = data.text.replace(/\s+/g, " ");
+        const matched = v("rgShop").split(/\s+/).filter(w => w.length > 2).some(w => text.includes(w));
+        if (!matched) {
+          status.textContent = "ছবিতে পড়া গেছে: " + text.slice(0, 120);
+          alert("সাইনবোর্ডের লেখার সাথে দোকানের নাম মিলেনি। পরিষ্কার ছবি দাও।");
+          return;
+        }
+        status.textContent = "যাচাই হয়েছে। রেজিস্টার হচ্ছে...";
+        const base = "https://www.gstatic.com/firebasejs/13.4.0/";
+        const [A, F, S] = await Promise.all([
+          import(base + "firebase-app.js"),
+          import(base + "firebase-auth.js"),
+          import(base + "firebase-firestore.js")
+        ]);
+        const appFb = A.getApps()[0] || A.initializeApp({
+          apiKey: "AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM",
+          authDomain: "amar-hisab-91f6c.firebaseapp.com",
+          projectId: "amar-hisab-91f6c",
+          appId: "1:770808389818:web:445ba196c5354a625ba283"
+        });
+        const auth = F.getAuth(appFb);
+        let user;
+        try {
+          user = (await F.createUserWithEmailAndPassword(auth, v("rgEmail"), v("rgPass"))).user;
+        } catch (e) {
+          if (e.code !== "auth/email-already-in-use") throw e;
+          user = (await F.signInWithEmailAndPassword(auth, v("rgEmail"), v("rgPass"))).user;
+        }
+        await S.setDoc(S.doc(S.getFirestore(appFb), "shops", user.uid), {
+          shop: v("rgShop"), owner: v("rgOwner"), mobile: v("rgMobile"),
+          address: v("rgAddress"), email: v("rgEmail"), verified: true, createdAt: Date.now()
+        }, { merge: true });
+        localStorage.setItem("shopRegistered", JSON.stringify({ shop: v("rgShop"), email: v("rgEmail"), code: user.uid }));
+        localStorage.setItem("shopName", v("rgShop"));
+        localStorage.setItem("kemail", v("rgEmail"));
+        localStorage.setItem("kpass", v("rgPass"));
+        d.innerHTML = "<h2>হয়ে গেছে!</h2><p><b>" + v("rgShop") + "</b> দোকানের খাতা তৈরি হয়েছে।</p>" +
+          "<p>দোকানের কোড: <b>" + user.uid + "</b></p>" +
+          "<button id='rgGo' style='width:100%;padding:15px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold'>দোকানের খাতায় যান</button>";
+        d.querySelector("#rgGo").onclick = () => {
+          d.remove(); btn.remove();
+          const t = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "দোকান");
+          if (t) t.click();
+        };
+      } catch (e) {
+        status.textContent = "হয়নি। ইন্টারনেট, ইমেইল ও পাসওয়ার্ড দেখো। (" + (e.code || e.message) + ")";
+      }
+    };
+  };
+}, 500);
