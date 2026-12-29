@@ -1375,3 +1375,31 @@ setInterval(() => {
     s.parentElement.appendChild(i);
   }
 }, 500);
+// ভাগ ২ রেজিস্ট্রেশনের পর খাতা
+(() => {
+  let was = !!localStorage.getItem("shopRegistered");
+  setInterval(() => {
+    const now = !!localStorage.getItem("shopRegistered");
+    if (now && !was) {
+      const b = [...document.querySelectorAll("button")]
+        .find(x => x.textContent.trim() === "দোকান");
+      if (b) b.click();
+    }
+    was = now;
+    let name = localStorage.getItem("shopName") || "";
+    try {
+      const r = JSON.parse(localStorage.getItem("shopRegistered") || "null");
+      if (r && r.shop) name = r.shop;
+    } catch (e) {}
+    const total = document.getElementById("stotal");
+    if (!name || !total) return;
+    let h = document.getElementById("shopTitle2");
+    if (!h) {
+      h = document.createElement("h2");
+      h.id = "shopTitle2";
+      h.style.cssText = "text-align:center;margin:6px 0;color:#5fd3a5";
+      total.before(h);
+    }
+    h.textContent = "🏪 " + name;
+  }, 500);
+})();
