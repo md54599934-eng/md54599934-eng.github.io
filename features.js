@@ -1351,3 +1351,27 @@ document.addEventListener("click", async e => {
   } catch (err) {}
   btn.dataset.checked = "1"; btn.click();
 }, true);
+// ভাগ ১ মেনু ও সেটিংস
+setInterval(() => {
+  ["shopRegTop","shopRegForce"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.style.display = "none";
+  });
+  document.querySelectorAll("header nav *").forEach(el => {
+    if (!el.children.length && el.textContent.trim() === "PIN বদলাও")
+      el.style.display = "none";
+  });
+  const s = [...document.querySelectorAll("div,button,a,li")]
+    .find(el => el.textContent.trim() === "সেটিংস" && !el.children.length);
+  if (s && !document.getElementById("menuReg")) {
+    const i = document.createElement(s.tagName);
+    i.id = "menuReg"; i.className = s.className;
+    i.textContent = "দোকান রেজিস্ট্রেশন";
+    i.style.cssText = s.style.cssText + ";cursor:pointer;display:block";
+    i.onclick = () => {
+      const b = document.getElementById("shopRegTop") || document.getElementById("shopRegForce");
+      if (b) b.click();
+    };
+    s.parentElement.appendChild(i);
+  }
+}, 500);
