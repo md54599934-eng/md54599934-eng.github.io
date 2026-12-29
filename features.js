@@ -584,3 +584,36 @@ setInterval(() => {
     };
   }
 }, 300);
+// দোকান রিপোর্ট পেজ
+setInterval(() => {
+  if (document.getElementById("menuShopReport")) return;
+  const settings = [...document.querySelectorAll("div, button, a, li")].find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (!settings) return;
+  const item = document.createElement(settings.tagName);
+  item.id = "menuShopReport";
+  item.className = settings.className;
+  item.textContent = "দোকান রিপোর্ট";
+  item.style.cssText = settings.style.cssText + ";cursor:pointer;display:block";
+  item.onclick = () => {
+    const bn = "০১২৩৪৫৬৭৮৯";
+    const toNum = s => parseFloat(s.replace(/[০-৯]/g, d => bn.indexOf(d)).replace(/,/g, "")) || 0;
+    const rows = [];
+    document.body.innerText.split("\n").forEach(line => {
+      const m = line.match(/^(.+?):\s*পাবেন\s*৳?([\d,০-৯]+)/);
+      if (m) rows.push({ name: m[1].trim(), amt: toNum(m[2]) });
+    });
+    if (!rows.length) { alert("আগে দোকান পেজে যান"); return; }
+    rows.sort((a, b) => b.amt - a.amt);
+    const total = rows.reduce((s, r) => s + r.amt, 0);
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10000;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:17px";
+    d.innerHTML = "<h2>দোকান রিপোর্ট</h2>" +
+      "<p>মোট বাকি: ৳" + total.toLocaleString("en-IN") + "</p>" +
+      "<p>কাস্টমার: " + rows.length + " জন</p><hr>" +
+      rows.map((r, i) => "<p>" + (i + 1) + ". " + r.name + ": ৳" + r.amt.toLocaleString("en-IN") + "</p>").join("") +
+      "<button id='reportClose' style='width:100%;padding:14px;margin-top:20px;border-radius:10px;border:none;background:#5fd3a5;font-size:17px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+    document.getElementById("reportClose").onclick = () => d.remove();
+  };
+  settings.parentElement.appendChild(item);
+}, 300);
