@@ -883,3 +883,46 @@ setInterval(() => {
     };
   }, 300);
 })();
+// পেমেন্ট QR মেনু বাটন
+setInterval(() => {
+  if (document.getElementById("menuQrSet")) return;
+  const settings = [...document.querySelectorAll("div, button, a, li")]
+    .find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (!settings) return;
+  const menu = settings.parentElement;
+  const addItem = (id, label, action) => {
+    const item = document.createElement(settings.tagName);
+    item.id = id;
+    item.className = settings.className;
+    item.textContent = label;
+    item.style.cssText = settings.style.cssText + ";cursor:pointer;display:block";
+    item.onclick = action;
+    menu.appendChild(item);
+    return item;
+  };
+  const setItem = addItem("menuQrSet", "পেমেন্ট QR বসান", () => {});
+  setItem.dataset.online = "1";
+  addItem("menuQrShow", "পেমেন্ট QR দেখুন", async () => {
+    let code = localStorage.getItem("shopCode");
+    if (!code) {
+      const shop = prompt("দোকানের নাম লেখো");
+      if (!shop) return;
+      code = shop.trim().toLowerCase().replace(/\s+/g, "-");
+    }
+    const url = "https://firestore.googleapis.com/v1/projects/amar-hisab-91f6c/databases/(default)/documents/shops/" +
+      encodeURIComponent(code) + "?key=AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM";
+    const r = await fetch(url);
+    if (!r.ok) { alert("এই দোকানের QR পাওয়া যায়নি, আগে পেমেন্ট QR বসান"); return; }
+    const f = (await r.json()).fields || {};
+    const amount = prompt("কত টাকা নেবে? (খালি রাখলেও চলবে)", "");
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;background:#fff;color:#111;z-index:10005;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center";
+    ov.innerHTML = "<h2 style='margin:0'>" + (f.shop?.stringValue || "") + "</h2>" +
+      (amount ? "<div style='font-size:34px;font-weight:bold'>৳" + amount + "</div>" : "") +
+      "<img src='" + f.paymentQR.stringValue + "' style='max-width:88vw;max-height:60vh'>" +
+      "<div style='font-size:20px'>" + (f.provider?.stringValue || "") + " QR স্ক্যান করে পেমেন্ট করুন</div>" +
+      "<button style='font-size:18px;padding:12px 34px'>বন্ধ করুন</button>";
+    ov.querySelector("button").onclick = () => ov.remove();
+    document.body.appendChild(ov);
+  });
+}, 300);
