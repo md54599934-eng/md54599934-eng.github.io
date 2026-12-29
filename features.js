@@ -1011,3 +1011,38 @@ setInterval(() => {
     };
   };
 }, 500);
+// এক ফর্মে যাচাই + দোকান রেজিস্ট্রেশন, উপরে একপাশে ছোট বাটন
+setInterval(() => {
+  const old1 = document.getElementById("shopApplyBtn");
+  const old2 = document.getElementById("shopRegBtn");
+  if (old1) old1.style.display = "none";
+  if (old2) old2.style.display = "none";
+  if (document.getElementById("shopRegTop")) return;
+  if (localStorage.getItem("shopRegistered")) return;
+
+  const btn = document.createElement("button");
+  btn.id = "shopRegTop";
+  btn.textContent = "দোকান রেজিস্ট্রেশন";
+  btn.style.cssText = "position:fixed;top:8px;right:52px;z-index:9998;width:auto;padding:5px 10px;margin:0;border:none;border-radius:16px;background:#ff9800;color:#fff;font-size:12px;font-weight:bold";
+  document.body.appendChild(btn);
+
+  btn.onclick = () => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10006;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:16px";
+    const inp = (id, ph, type) =>
+      "<input id='" + id + "' type='" + (type || "text") + "' placeholder='" + ph +
+      "' style='width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #5fd3a5;background:#123528;color:#fff;font-size:16px;box-sizing:border-box'>";
+    d.innerHTML = "<h2>দোকান রেজিস্ট্রেশন</h2>" +
+      inp("rgShop", "দোকানের নাম (সাইনবোর্ডে যেমন লেখা)") +
+      inp("rgOwner", "মালিকের নাম") +
+      inp("rgMobile", "মোবাইল নম্বর", "tel") +
+      inp("rgAddress", "দোকানের ঠিকানা") +
+      inp("rgEmail", "ইমেইল", "email") +
+      inp("rgPass", "পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)", "password") +
+      inp("rgPass2", "পাসওয়ার্ড আবার লেখো", "password") +
+      "<p>সাইনবোর্ডের পরিষ্কার ছবি দাও:</p>" +
+      "<input id='rgPhoto' type='file' accept='image/*' style='width:100%;margin:6px 0;color:#fff'>" +
+      "<p id='rgStatus'></p>" +
+      "<button id='rgSubmit' style='width:100%;padding:15px;margin-top:10px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold'>যাচাই করে রেজিস্টার করুন</button>" +
+      "<button id='rgClose' style='width:100%;padding:14px;margin-top:10px;border:none;border-radius:12px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+   
