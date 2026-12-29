@@ -617,3 +617,46 @@ setInterval(() => {
   };
   settings.parentElement.appendChild(item);
 }, 300);
+// একটা WhatsApp বাটন
+setInterval(() => {
+  const btns = [...document.querySelectorAll("button, a")].filter(el => /কে পাঠান$/.test(el.textContent.trim()));
+  if (!btns.length) return;
+  btns.forEach(b => b.style.display = "none");
+  if (document.getElementById("waOneBtn")) return;
+
+  const btn = document.createElement("button");
+  btn.id = "waOneBtn";
+  btn.textContent = "WhatsApp এ হিসাব পাঠান";
+  btn.style.cssText = "width:100%;padding:13px;margin:8px 0;border:none;border-radius:10px;background:#25D366;color:#fff;font-size:16px;font-weight:bold;cursor:pointer";
+
+  btn.onclick = () => {
+    const list = [...document.querySelectorAll("button, a")].filter(el => /কে পাঠান$/.test(el.textContent.trim()));
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10001;background:#0b2018;color:#fff;padding:20px;overflow:auto";
+    d.innerHTML = "<h2>কাকে পাঠাবে?</h2>" +
+      "<input id='waSearch' placeholder='নাম খুঁজুন' style='width:100%;padding:13px;border-radius:10px;border:1px solid #5fd3a5;background:#123528;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px'>" +
+      "<div id='waList'></div>" +
+      "<button id='waClose' style='width:100%;padding:14px;margin-top:16px;border:none;border-radius:10px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+
+    const box = d.querySelector("#waList");
+    list.forEach(b => {
+      const name = b.textContent.trim().replace(/ কে পাঠান$/, "");
+      const item = document.createElement("button");
+      item.textContent = name;
+      item.dataset.name = name;
+      item.style.cssText = "display:block;width:100%;text-align:left;padding:13px;margin:6px 0;border:none;border-radius:10px;background:#17402f;color:#fff;font-size:16px;cursor:pointer";
+      item.onclick = () => { d.remove(); b.click(); };
+      box.appendChild(item);
+    });
+
+    d.querySelector("#waSearch").oninput = e => {
+      const q = e.target.value.trim();
+      [...box.children].forEach(item => item.style.display = item.dataset.name.includes(q) ? "block" : "none");
+    };
+    d.querySelector("#waClose").onclick = () => d.remove();
+  };
+
+  const wrap = btns[0].parentElement;
+  wrap.parentElement.insertBefore(btn, wrap);
+}, 300);
