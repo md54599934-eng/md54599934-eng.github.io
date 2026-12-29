@@ -584,3 +584,19 @@ setInterval(() => {
     };
   }
 }, 300);
+// স্টাফ PIN মেনুতে
+setInterval(() => {
+  if (document.getElementById("menuStaff2")) return;
+  const settings = [...document.querySelectorAll("div, button, a, li")].find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (!settings) return;
+  const item = document.createElement(settings.tagName);
+  item.id = "menuStaff2";
+  item.className = settings.className;
+  item.textContent = sessionStorage.getItem("staffMode") === "1" ? "মালিক PIN" : "স্টাফ PIN";
+  item.style.cssText = settings.style.cssText + ";cursor:pointer;display:block";
+  item.onclick = () => {
+    const b = [...document.querySelectorAll("button")].find(x => x.id !== "menuStaff2" && x.textContent.includes("স্টাফ ভিউ"));
+    if (b) b.click();
+  };
+  settings.parentElement.appendChild(item);
+}, 300);
