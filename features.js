@@ -425,3 +425,12 @@ function applyStaffMode() {
 }
 applyStaffMode();
 new MutationObserver(applyStaffMode).observe(document.body, { childList: true, subtree: true });
+// Staff view fix
+setInterval(() => {
+  document.querySelectorAll("button").forEach(b => {
+    if (b.textContent.includes("স্টাফ ভিউ")) b.style.width = "auto";
+  });
+  document.querySelectorAll("input").forEach(el => {
+    if (el.type === "password" || (el.placeholder || "").includes("পিন")) el.disabled = false;
+  });
+}, 500);
