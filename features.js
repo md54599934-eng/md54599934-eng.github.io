@@ -778,3 +778,108 @@ setInterval(() => {
   };
   document.body.appendChild(btn);
 }, 300);
+// নম্বর দিয়ে QR বানানো
+(() => {
+  const FB = {
+    apiKey: "AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM",
+    projectId: "amar-hisab-91f6c"
+  };
+  const docUrl = code =>
+    "https://firestore.googleapis.com/v1/projects/" + FB.projectId +
+    "/databases/(default)/documents/shops/" + encodeURIComponent(code) +
+    "?key=" + FB.apiKey;
+  const slug = s => s.trim().toLowerCase().replace(/\s+/g, "-");
+
+  const saveShop = async (shop, provider, qr, number) => {
+    const code = slug(shop);
+    const fields = {
+      shop: { stringValue: shop },
+      provider: { stringValue: provider },
+      paymentQR: { stringValue: qr }
+    };
+    if (number) fields.number = { stringValue: number };
+    const masks = Object.keys(fields).map(k => "&updateMask.fieldPaths=" + k).join("");
+    const r = await fetch(docUrl(code) + masks, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields })
+    });
+    if (r.ok) {
+      localStorage.setItem("shopName", shop);
+      localStorage.setItem("shopCode", code);
+      alert("QR অনলাইনে সেভ হয়েছে");
+    } else alert("সেভ হয়নি। Firestore আর Rules ঠিক আছে কিনা দেখো");
+  };
+
+  const compress = file => new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 700 / img.width);
+      const c = document.createElement("canvas");
+      c.width = img.width * scale; c.height = img.height * scale;
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      res(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.src = URL.createObjectURL(file);
+  });
+
+  const makeNumberQr = async (shop, provider, number) => {
+    if (!window.QRCode) await new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
+      s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+    const box = document.createElement("div");
+    box.style.cssText = "position:fixed;left:-9999px;top:0";
+    document.body.appendChild(box);
+    new QRCode(box, { text: provider + " Send Money: " + number, width: 520, height: 520 });
+    await new Promise(r => setTimeout(r, 300));
+    const qrCanvas = box.querySelector("canvas");
+    const c = document.createElement("canvas");
+    c.width = 700; c.height = 880;
+    const x = c.getContext("2d");
+    x.fillStyle = "#fff"; x.fillRect(0, 0, 700, 880);
+    x.fillStyle = "#111"; x.textAlign = "center";
+    x.font = "bold 44px sans-serif";
+    x.fillText(shop, 350, 70);
+    x.drawImage(qrCanvas, 90, 110, 520, 520);
+    x.font = "bold 40px sans-serif";
+    x.fillText(provider + " (Send Money)", 350, 710);
+    x.font = "bold 56px sans-serif";
+    x.fillText(number, 350, 790);
+    box.remove();
+    return c.toDataURL("image/jpeg", 0.85);
+  };
+
+  setInterval(() => {
+    const setBtn = document.getElementById("menuQrSet");
+    if (!setBtn || !setBtn.dataset.online || setBtn.dataset.numberOpt) return;
+    setBtn.dataset.numberOpt = "1";
+    setBtn.onclick = () => {
+      const choice = prompt("কীভাবে বসাবে?\n1 = QR-এর ছবি আছে (মার্চেন্ট / My QR)\n2 = শুধু নম্বর দিয়ে QR বানাও", "1");
+      if (!choice) return;
+      const shop = prompt("দোকানের নাম লেখো", localStorage.getItem("shopName") || "");
+      if (!shop) return;
+      const provider = prompt("কোনটা? bKash / Nagad / Rocket", "bKash");
+      if (!provider) return;
+      if (choice.trim() === "2") {
+        const number = prompt(provider + " নম্বর লেখো (11 সংখ্যা)");
+        if (!number) return;
+        const num = number.replace(/\D/g, "");
+        if (num.length !== 11) { alert("নম্বরটা 11 সংখ্যার হতে হবে"); return; }
+        makeNumberQr(shop, provider, num)
+          .then(qr => saveShop(shop, provider + " (Send Money)", qr, num))
+          .catch(() => alert("QR বানানো যায়নি, ইন্টারনেট দেখো"));
+      } else {
+        const input = document.createElement("input");
+        input.type = "file"; input.accept = "image/*";
+        input.onchange = async () => {
+          const file = input.files[0];
+          if (!file) return;
+          saveShop(shop, provider, await compress(file));
+        };
+        input.click();
+      }
+    };
+  }, 300);
+})();
