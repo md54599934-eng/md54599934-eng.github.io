@@ -371,25 +371,7 @@ alert('আগে একবার অনলাইনে পাঠান বাট
 a.href=a.href.replace('MlyMRXmqIqMIUICNOyYE6ycxjr22',my);
 },true);
 })();
-// গাঢ় বাটন ঠিক করা
-(function(){
-setInterval(()=>{
-const bs=[...document.querySelectorAll('button')];
-const s=bs.find(b=>b.textContent.trim()==='দোকান');
-const f=bs.find(b=>b.textContent.trim()==='পরিবার');
-if(!s||!f||s.parentNode!==f.parentNode)return;
-if(s.parentNode.children[0]!==f)f.parentNode.insertBefore(f,s);
-s.parentNode.style.display='flex';
-s.style.order='-1';f.style.order='0';
-const shopOpen=document.getElementById('stotal')&&!document.getElementById('stotal').closest('section').hidden;
-s.style.opacity=shopOpen?'1':'.5';
-f.style.opacity=shopOpen?'.5':'1';
-},400);
-setTimeout(()=>{
-const s=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='দোকান');
-if(s)s.click();
-},1800);
-})();
+
 // ===== Staff View =====
 const STAFF_PIN = "1111";
 const OWNER_PIN = "9999";
