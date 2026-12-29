@@ -1,3 +1,11 @@
+// ভাসা বাটন প্রথম থেকেই লুকানো
+(() => {
+  const st = document.createElement("style");
+  st.textContent =
+    "#shopApplyBtn,#shopRegBtn,#shopRegTop,#shopRegForce," +
+    "#pinChangeBtn,#debugBtn{display:none!important}";
+  document.head.appendChild(st);
+})();
 // সংস্করণ ১.২: নিজের খাত, ধার-দেনা, মাসিক রিপোর্ট, পিন লক
 (()=>{
 const make=(tag,props={})=>Object.assign(document.createElement(tag),props);
