@@ -1265,3 +1265,8 @@ setInterval(() => {
   "<p><b>কাস্টমার নিজে দেখবে:</b> লিংকে গিয়ে দোকানের কোড আর নিজের মোবাইল নম্বর দিলেই নিজের বাকি দেখতে পাবে।</p>";
   box.appendChild(d);
 }, 500);
+// পেমেন্ট QR দেখুন বন্ধ
+setInterval(() => {
+  const b = document.getElementById("menuQrShow");
+  if (b) b.style.display = "none";
+}, 300);
