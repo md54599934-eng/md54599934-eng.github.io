@@ -390,3 +390,38 @@ const s=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===
 if(s)s.click();
 },1800);
 })();
+// ===== Staff View =====
+const STAFF_PIN = "1111";
+const OWNER_PIN = "9999";
+let staffMode = sessionStorage.getItem("staffMode") === "1";
+
+const staffBtn = document.createElement("button");
+staffBtn.textContent = staffMode ? "স্টাফ ভিউ চালু" : "স্টাফ ভিউ";
+staffBtn.style.cssText = "position:fixed;bottom:90px;right:12px;z-index:99999;background:#0a7a42;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+document.body.appendChild(staffBtn);
+
+staffBtn.onclick = () => {
+  if (!staffMode) {
+    if (prompt("স্টাফ PIN দাও") === STAFF_PIN) {
+      sessionStorage.setItem("staffMode", "1");
+      location.reload();
+    } else alert("PIN ভুল");
+  } else {
+    if (prompt("মালিকের PIN দাও") === OWNER_PIN) {
+      sessionStorage.removeItem("staffMode");
+      location.reload();
+    } else alert("PIN ভুল");
+  }
+};
+
+function applyStaffMode() {
+  if (!staffMode) return;
+  const hideWords = ["মুছ", "ডিলিট", "সম্পাদনা", "এডিট", "সেভ", "যোগ কর", "আপডেট", "Delete", "Edit", "Save"];
+  document.querySelectorAll("button, a").forEach(el => {
+    if (el === staffBtn) return;
+    if (hideWords.some(w => el.textContent.includes(w))) el.style.display = "none";
+  });
+  document.querySelectorAll("input, textarea, select").forEach(el => el.disabled = true);
+}
+applyStaffMode();
+new MutationObserver(applyStaffMode).observe(document.body, { childList: true, subtree: true });
