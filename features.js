@@ -1114,3 +1114,21 @@ setInterval(() => {
     };
   };
 }, 500);
+// রেজিস্ট্রেশন বাটন সবসময় উপরে একপাশে
+setInterval(() => {
+  let b = document.getElementById("shopRegTop");
+  if (b) {
+    b.style.cssText = "position:fixed;top:8px;right:52px;z-index:9998;width:auto;padding:5px 10px;margin:0;border:none;border-radius:16px;background:#ff9800;color:#fff;font-size:12px;font-weight:bold;display:block";
+    return;
+  }
+  if (document.getElementById("shopRegForce")) return;
+  b = document.createElement("button");
+  b.id = "shopRegForce";
+  b.textContent = "দোকান রেজিস্ট্রেশন";
+  b.style.cssText = "position:fixed;top:8px;right:52px;z-index:9998;width:auto;padding:5px 10px;margin:0;border:none;border-radius:16px;background:#ff9800;color:#fff;font-size:12px;font-weight:bold";
+  b.onclick = () => {
+    localStorage.removeItem("shopRegistered");
+    location.reload();
+  };
+  document.body.appendChild(b);
+}, 500);
