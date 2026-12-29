@@ -563,3 +563,24 @@ setInterval(() => {
     addItem("menuDebug", "তথ্য দেখো", () => { const b = document.getElementById("debugBtn"); if (b) b.click(); });
   }
 }, 300);
+// মেনু ঠিক করা
+setInterval(() => {
+  const m = document.getElementById("menuStaff");
+  if (m) m.style.display = "block";
+  const b = document.getElementById("debugBtn");
+  if (b && !b.dataset.fixed2) {
+    b.dataset.fixed2 = "1";
+    b.onclick = () => {
+      let txt = "সেভ করা জিনিসের নাম:\n\n";
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        txt += k + " (" + (localStorage.getItem(k) || "").length + ")\n";
+      }
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;inset:10px;z-index:10000;background:#fff;color:#000;border:2px solid #333;padding:15px;overflow:auto;white-space:pre-wrap;font-size:16px";
+      d.textContent = txt;
+      d.onclick = () => d.remove();
+      document.body.appendChild(d);
+    };
+  }
+}, 300);
