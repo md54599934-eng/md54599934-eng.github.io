@@ -530,3 +530,36 @@ setInterval(() => {
   };
   document.body.appendChild(b);
 }, 500);
+// বাটন তিন ডট মেনুর ভিতরে
+setInterval(() => {
+  const staffBtn = [...document.querySelectorAll("button")].find(b => b.textContent.includes("স্টাফ ভিউ"));
+  if (staffBtn) staffBtn.style.display = "none";
+  const pinBtn = document.getElementById("pinChangeBtn");
+  if (pinBtn) pinBtn.style.display = "none";
+  const dbgBtn = document.getElementById("debugBtn");
+  if (dbgBtn) dbgBtn.style.display = "none";
+
+  const settings = [...document.querySelectorAll("div, button, a, li")].find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (!settings || document.getElementById("menuStaff")) return;
+  const menu = settings.parentElement;
+
+  function addItem(id, label, action) {
+    const item = document.createElement(settings.tagName);
+    item.id = id;
+    item.className = settings.className;
+    item.textContent = label;
+    item.style.cssText = settings.style.cssText + ";cursor:pointer";
+    item.onclick = action;
+    menu.appendChild(item);
+    return item;
+  }
+
+  const staffItem = addItem("menuStaff", sessionStorage.getItem("staffMode") === "1" ? "স্টাফ ভিউ বন্ধ" : "স্টাফ ভিউ", () => {
+    const b = [...document.querySelectorAll("button")].find(x => x.textContent.includes("স্টাফ ভিউ"));
+    if (b) b.click();
+  });
+  if (sessionStorage.getItem("staffMode") !== "1") {
+    addItem("menuPin", "PIN বদলাও", () => { const b = document.getElementById("pinChangeBtn"); if (b) b.click(); });
+    addItem("menuDebug", "তথ্য দেখো", () => { const b = document.getElementById("debugBtn"); if (b) b.click(); });
+  }
+}, 300);
