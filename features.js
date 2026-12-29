@@ -1158,3 +1158,24 @@ setInterval(() => {
     }
   }, 500);
 })();
+// পিন / পাসওয়ার্ডে চোখ আইকন
+setInterval(() => {
+  document.querySelectorAll("input").forEach(inp => {
+    const ph = inp.placeholder || "";
+    const isSecret = inp.type === "password" || ph.includes("পিন") || ph.includes("পাসওয়ার্ড");
+    if (!isSecret || inp.dataset.eye) return;
+    inp.dataset.eye = "1";
+    if (inp.type !== "password") inp.type = "password";
+
+    const eye = document.createElement("button");
+    eye.type = "button";
+    eye.textContent = "👁️";
+    eye.style.cssText = "width:auto;padding:6px 12px;margin:4px 0;border:none;border-radius:16px;background:#17402f;color:#fff;font-size:15px";
+    eye.onclick = () => {
+      inp.type = inp.type === "password" ? "text" : "password";
+      eye.textContent = inp.type === "password" ? "👁️" : "🙈";
+      inp.focus();
+    };
+    inp.after(eye);
+  });
+}, 500);
