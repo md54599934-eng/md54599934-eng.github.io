@@ -503,3 +503,8 @@ setInterval(() => {
   b.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;padding:8px 12px;border-radius:20px;border:1px solid #999;background:#fff;font-size:13px";
   document.body.appendChild(b);
 }, 500);
+// PIN বদলাও বাটন ছোট করা
+setInterval(() => {
+  const b = document.getElementById("pinChangeBtn");
+  if (b) { b.style.width = "auto"; b.style.right = "auto"; }
+}, 300);
