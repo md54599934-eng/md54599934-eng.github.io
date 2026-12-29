@@ -1756,3 +1756,35 @@ setInterval(() => {
     }
   }
 }, 400);
+// ভাসা বাটন আর দেখা যাবে না + সেটিংস/অ্যাপ সম্পর্কে ট্যাব থাকবে না
+(() => {
+  const st = document.createElement("style");
+  st.textContent =
+    "#shopApplyBtn,#shopRegBtn,#shopRegTop,#shopRegForce," +
+    "#pinChangeBtn,#debugBtn{display:none!important}";
+  document.head.appendChild(st);
+
+  const fix = () => {
+    document.querySelectorAll("button").forEach(b => {
+      if (b.textContent.includes("স্টাফ ভিউ") &&
+          getComputedStyle(b).position === "fixed")
+        b.style.display = "none";
+    });
+    const bs = [...document.querySelectorAll("button")];
+    const s = bs.find(b => b.textContent.trim() === "দোকান");
+    const f = bs.find(b => b.textContent.trim() === "পরিবার");
+    const heads = [...document.querySelectorAll("h1,h2,h3,h4")];
+    const onOther = heads.some(el => el.offsetParent &&
+      ["থিম","অ্যাপ সম্পর্কে","সাহায্য","ধার-দেনা","মাসিক রিপোর্ট",
+       "ওষুধ ও কাজ","অ্যাকাউন্ট"].includes(el.textContent.trim()));
+    if (s && f && s.parentNode === f.parentNode) {
+      s.parentNode.style.display = onOther ? "none" : "flex";
+      s.style.order = "-1";
+      f.style.order = "0";
+    }
+  };
+  new MutationObserver(fix).observe(document.body,
+    { childList: true, subtree: true });
+  setInterval(fix, 300);
+  fix();
+})();
