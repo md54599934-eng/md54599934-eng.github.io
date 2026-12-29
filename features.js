@@ -1550,3 +1550,101 @@ setInterval(() => {
     aboutH.parentElement.appendChild(d);
   }
 }, 500);
+// ===== সব একসাথে: পেজ ঠিক + সেটিংস একটা + অ্যাপ সম্পর্কে একটা =====
+(() => {
+  let regAt = 0;
+  let was = !!localStorage.getItem("shopRegistered");
+  setInterval(() => {
+    const now = !!localStorage.getItem("shopRegistered");
+    if (now && !was) regAt = Date.now();
+    was = now;
+
+    // জোর করে দোকান পেজে নেওয়া বন্ধ
+    const shopBtn = [...document.querySelectorAll("button")]
+      .find(x => x.textContent.trim() === "দোকান");
+    if (shopBtn && !shopBtn.dataset.fix1) {
+      shopBtn.dataset.fix1 = "1";
+      shopBtn.addEventListener("click", e => {
+        if (!e.isTrusted && Date.now() - regAt > 6000) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+        }
+      }, true);
+    }
+
+    const heads = [...document.querySelectorAll("h1,h2,h3,h4")];
+
+    // সেটিংস একটাই: দোকানের তথ্য একবারই
+    const old = document.getElementById("shopSet3");
+    if (old) old.remove();
+    const themeH = heads.find(el =>
+      el.textContent.trim() === "থিম" && el.offsetParent);
+    if (themeH && !document.getElementById("shopSet4")) {
+      const box = document.createElement("div");
+      box.id = "shopSet4";
+      box.innerHTML = "<h3>দোকানের তথ্য</h3>";
+      const info = () => JSON.parse(localStorage.getItem("shopInfo") || "{}");
+      const add = (label, key, q) => {
+        const b = document.createElement("button");
+        const paint = () => b.textContent =
+          label + (info()[key] ? ": " + info()[key] : " বসাও");
+        paint();
+        b.onclick = () => {
+          const v = prompt(q, info()[key] || "");
+          if (v === null) return;
+          const o = info(); o[key] = v.trim();
+          localStorage.setItem("shopInfo", JSON.stringify(o));
+          paint();
+        };
+        box.appendChild(b);
+      };
+      add("দোকানের নাম", "name", "দোকানের নাম লেখো");
+      add("মালিকের নাম", "owner", "মালিকের নাম লেখো");
+      add("দোকানের মোবাইল", "mobile", "দোকানের মোবাইল নম্বর লেখো");
+      add("দোকানের ঠিকানা", "address", "দোকানের ঠিকানা লেখো");
+      themeH.parentElement.appendChild(box);
+    }
+
+    // অ্যাপ সম্পর্কে একটাই: উপরের লেখা একটা, নিচে সব ফিচার
+    const aboutH = heads.find(el =>
+      el.textContent.trim() === "অ্যাপ সম্পর্কে" && el.offsetParent);
+    if (aboutH && !document.getElementById("aboutOne")) {
+      const sec = aboutH.parentElement;
+      sec.querySelectorAll("p").forEach(p => {
+        const t = p.textContent;
+        if (t.includes("পরিবারের হিসাবের জন্য") ||
+            t.includes("দোকানের খাতার জন্য"))
+          p.style.display = "none";
+      });
+      const d = document.createElement("p");
+      d.id = "aboutOne";
+      d.textContent = "পরিবার ও দোকান, দুই হিসাবের জন্যই এই অ্যাপ। " +
+        "পরিবারের আয়, খরচ, সঞ্চয়, ধার-দেনা আর দোকানের কাস্টমারের বাকি, জমা, " +
+        "সব এক অ্যাপেই রাখা যাবে। হিসাবের পেজ আলাদা, কিন্তু সেটিংস একটাই, " +
+        "আর সব ফিচারের কথা এই অ্যাপ সম্পর্কেই একসাথে দেওয়া আছে।";
+      aboutH.after(d);
+    }
+    if (aboutH && !document.getElementById("howAll2")) {
+      const d = document.createElement("div");
+      d.id = "howAll2";
+      d.innerHTML =
+      "<h3>📖 সব ফিচার কীভাবে ব্যবহার করবে</h3>" +
+      "<p><b>পরিবারের হিসাব:</b> পরিবার পেজে আয় / খরচ / সঞ্চয় বেছে টাকা ও খাত লিখে যোগ করুন।</p>" +
+      "<p><b>ধার-দেনা:</b> ⋮ → ধার-দেনা, আমি পাব / আমি দেব বেছে নাম ও টাকা লেখো, শোধ হলে শোধ হয়েছে চাপো।</p>" +
+      "<p><b>মাসিক রিপোর্ট:</b> ⋮ → মাসিক রিপোর্ট, মাস বাছলেই ওই মাসের হিসাব আসবে।</p>" +
+      "<p><b>ওষুধ ও কাজ:</b> ⋮ → ওষুধ ও কাজ, নাম ও সময় দাও, হলে হয়েছে চাপো।</p>" +
+      "<p><b>দোকানের খাতা:</b> দোকান পেজে নাম ও মোবাইল দিয়ে নতুন কাস্টমার, তার খাতায় বাকি দিলাম / টাকা পেলাম। উপরে দোকানের নাম থাকবে।</p>" +
+      "<p><b>দোকান রেজিস্ট্রেশন:</b> ⋮ → দোকান রেজিস্ট্রেশন, সাইনবোর্ডের ছবি দিয়ে যাচাই হলে নতুন খাতা খুলবে। একই ফোন নম্বরে দুই দোকান হবে না।</p>" +
+      "<p><b>দোকান রিপোর্ট:</b> ⋮ → দোকান রিপোর্ট, কে কত নিয়েছে, জমা ও বাকি আসবে।</p>" +
+      "<p><b>স্টাফ ভিউ:</b> ⋮ → স্টাফ ভিউ, কর্মচারী শুধু দেখতে পারবে।</p>" +
+      "<p><b>সেটিংস:</b> এক সেটিংসেই থিম, লক্ষ্য ও বাজেট, নিজের খাত, ব্যাকআপ, পিন লক, আর দোকানের নাম, মালিকের নাম, মোবাইল, ঠিকানা।</p>" +
+      "<h3>🌐 অনলাইনে যা যা নিজে নিজে হবে</h3>" +
+      "<p><b>কাস্টমার যোগ হলে:</b> নতুন কাস্টমার যোগ করলেই তার নাম ও মোবাইল নম্বর অটোমেটিক অনলাইনে চলে যাবে।</p>" +
+      "<p><b>বাকি লিখলে:</b> কাস্টমারের খাতায় বাকি দিলাম লিখলেই অটোমেটিক অনলাইনে চলে যাবে, কাস্টমার নিজের ফোনে দেখতে পারবে কত বাকি হলো।</p>" +
+      "<p><b>জমা হলে:</b> টাকা পেলাম লিখলেই অটোমেটিক অনলাইনে চলে যাবে, বাকি কমে যাওয়া কাস্টমারও দেখতে পারবে।</p>" +
+      "<p><b>অনলাইন পেমেন্ট:</b> QR কোডের মাধ্যমে অনলাইনে পেমেন্ট নেওয়া যাবে। কাস্টমার দোকানের নাম বা মোবাইল নম্বর দিয়ে খুঁজে QR স্ক্যান করে টাকা পাঠাবে।</p>" +
+      "<p><b>হোয়াটসঅ্যাপে মেসেজ:</b> কাস্টমারের খাতা থেকে হোয়াটসঅ্যাপে মেসেজ পাঠানো যাবে, বাকির হিসাব জানিয়ে দেওয়ার জন্য।</p>";
+      aboutH.parentElement.appendChild(d);
+    }
+  }, 500);
+})();
