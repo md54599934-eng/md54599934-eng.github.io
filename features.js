@@ -1132,3 +1132,29 @@ setInterval(() => {
   };
   document.body.appendChild(b);
 }, 500);
+// রেজিস্টার করা দোকানদারের আলাদা পেজ
+(() => {
+  let opened = false;
+  setInterval(() => {
+    let reg = null;
+    try { reg = JSON.parse(localStorage.getItem("shopRegistered") || "null"); } catch (e) {}
+    if (!reg || !reg.shop) return;
+
+    const fam = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "পরিবার");
+    if (fam) fam.style.display = "none";
+
+    const total = document.getElementById("stotal");
+    if (total && !document.getElementById("shopTitle")) {
+      const h = document.createElement("h2");
+      h.id = "shopTitle";
+      h.textContent = "🏪 " + reg.shop;
+      h.style.cssText = "text-align:center;margin:6px 0;color:#5fd3a5";
+      total.before(h);
+    }
+
+    if (!opened) {
+      const shopBtn = [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "দোকান");
+      if (shopBtn) { opened = true; shopBtn.click(); }
+    }
+  }, 500);
+})();
