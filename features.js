@@ -1179,3 +1179,59 @@ setInterval(() => {
     inp.after(eye);
   });
 }, 500);
+// নাম / নম্বর দিয়ে দোকান খুঁজে QR পেমেন্ট
+setInterval(() => {
+  if (document.getElementById("menuPaySearch")) return;
+  const settings = [...document.querySelectorAll("div, button, a, li")]
+    .find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (!settings) return;
+  const item = document.createElement(settings.tagName);
+  item.id = "menuPaySearch";
+  item.className = settings.className;
+  item.textContent = "দোকানে পেমেন্ট করুন";
+  item.style.cssText = settings.style.cssText + ";cursor:pointer;display:block";
+  settings.parentElement.appendChild(item);
+
+  item.onclick = () => {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10007;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:16px";
+    d.innerHTML = "<h2>দোকানে পেমেন্ট করুন</h2>" +
+      "<input id='payQ' placeholder='দোকানের নাম বা মোবাইল নম্বর লেখো' style='width:100%;padding:13px;border-radius:10px;border:1px solid #5fd3a5;background:#123528;color:#fff;font-size:16px;box-sizing:border-box'>" +
+      "<button id='payGo' style='width:100%;padding:14px;margin-top:10px;border:none;border-radius:12px;background:#25D366;color:#fff;font-size:17px;font-weight:bold'>খুঁজুন</button>" +
+      "<div id='payResult' style='margin-top:16px;text-align:center'></div>" +
+      "<button id='payClose' style='width:100%;padding:14px;margin-top:16px;border:none;border-radius:12px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+    d.querySelector("#payClose").onclick = () => d.remove();
+
+    d.querySelector("#payGo").onclick = async () => {
+      const q = d.querySelector("#payQ").value.trim().toLowerCase();
+      const box = d.querySelector("#payResult");
+      if (!q) { alert("দোকানের নাম বা মোবাইল নম্বর লেখো"); return; }
+      box.textContent = "খোঁজা হচ্ছে...";
+      try {
+        const url = "https://firestore.googleapis.com/v1/projects/amar-hisab-91f6c/databases/(default)/documents/shops?pageSize=300&key=AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM";
+        const r = await fetch(url);
+        const docs = (await r.json()).documents || [];
+        const found = docs.map(doc => {
+          const f = doc.fields || {};
+          const g = k => (f[k] && f[k].stringValue) || "";
+          return { shop: g("shop"), mobile: g("mobile"), number: g("number"), provider: g("provider"), qr: g("paymentQR") };
+        }).filter(s => s.qr && (
+          s.shop.toLowerCase().includes(q) ||
+          s.mobile.replace(/\D/g, "").includes(q.replace(/\D/g, "")) && q.replace(/\D/g, "").length >= 6 ||
+          s.number.replace(/\D/g, "").includes(q.replace(/\D/g, "")) && q.replace(/\D/g, "").length >= 6
+        ));
+        if (!found.length) { box.textContent = "এই নামে বা নম্বরে কোনো দোকানের QR পাওয়া যায়নি। দোকানদারকে আগে পেমেন্ট QR বসাতে বলো।"; return; }
+        box.innerHTML = found.map(s =>
+          "<div style='background:#fff;color:#111;border-radius:14px;padding:16px;margin:12px 0'>" +
+          "<h3 style='margin:0 0 8px'>" + s.shop + "</h3>" +
+          "<img src='" + s.qr + "' style='max-width:85vw;max-height:55vh'>" +
+          "<p style='font-size:18px'>" + s.provider + (s.number ? "<br><b>" + s.number + "</b>" : "") + "</p>" +
+          "<p>QR স্ক্যান করে পেমেন্ট করুন</p></div>"
+        ).join("");
+      } catch (e) {
+        box.textContent = "খোঁজা যায়নি, ইন্টারনেট দেখো।";
+      }
+    };
+  };
+}, 500);
