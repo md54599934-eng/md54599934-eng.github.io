@@ -1270,3 +1270,59 @@ setInterval(() => {
   const b = document.getElementById("menuQrShow");
   if (b) b.style.display = "none";
 }, 300);
+// রেজিস্ট্রেশন মেনুতে, সেটিংসে নতুন ফিচার
+setInterval(() => {
+  ["shopRegTop", "shopRegForce"].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.style.display = "none";
+  });
+  const settings = [...document.querySelectorAll("div, button, a, li")]
+    .find(el => el.textContent.trim() === "সেটিংস" && el.children.length === 0);
+  if (settings && !document.getElementById("menuReg")) {
+    const item = document.createElement(settings.tagName);
+    item.id = "menuReg";
+    item.className = settings.className;
+    item.textContent = "দোকান রেজিস্ট্রেশন";
+    item.style.cssText = settings.style.cssText + ";cursor:pointer;display:block";
+    item.onclick = () => {
+      const b = document.getElementById("shopRegTop") || document.getElementById("shopRegForce");
+      if (b) b.click();
+    };
+    settings.parentElement.appendChild(item);
+  }
+  const box = document.getElementById("shopSettings");
+  if (!box) return;
+  [...box.querySelectorAll("button")].forEach(b => {
+    if (["দোকান রেজিস্ট্রেশন", "পেমেন্ট QR বসান", "দোকান রিপোর্ট", "স্টাফ ভিউ"].includes(b.textContent.trim()))
+      b.style.display = "none";
+  });
+  if (document.getElementById("setExtra")) return;
+  const extra = document.createElement("div");
+  extra.id = "setExtra";
+  const add = (label, fn) => {
+    const b = document.createElement("button");
+    b.textContent = label; b.onclick = fn; extra.appendChild(b);
+  };
+  add("দোকানের নাম বদলাও", () => {
+    const name = prompt("দোকানের নতুন নাম লেখো", localStorage.getItem("shopName") || "");
+    if (!name) return;
+    localStorage.setItem("shopName", name);
+    const reg = JSON.parse(localStorage.getItem("shopRegistered") || "null");
+    if (reg) { reg.shop = name; localStorage.setItem("shopRegistered", JSON.stringify(reg)); }
+    alert("নাম বদলে গেছে: " + name);
+    location.reload();
+  });
+  add("দোকানের কোড দেখুন", () => {
+    const reg = JSON.parse(localStorage.getItem("shopRegistered") || "null");
+    const code = (reg && reg.code) || localStorage.getItem("kcode") || "";
+    if (code) prompt("দোকানের কোড (কপি করে রাখো)", code);
+    else alert("আগে দোকান রেজিস্ট্রেশন করো");
+  });
+  add("কাস্টমারের লিংক কপি করুন", () =>
+    prompt("এই লিংকটা কাস্টমারকে দাও", "https://md54599934-eng.github.io/khata.html"));
+  add("এখনই অনলাইনে পাঠান", () => {
+    const b = document.getElementById("ksync");
+    if (b) b.click(); else alert("আগে দোকান পেজে যাও");
+  });
+  box.appendChild(extra);
+}, 500);
