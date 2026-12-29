@@ -446,3 +446,60 @@ setInterval(() => {
     el.disabled = true;
   });
 }, 200);
+// প্রত্যেক দোকানদারের নিজের PIN
+document.addEventListener("click", function(e) {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+
+  if (btn.id === "pinChangeBtn") {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const oldPin = prompt("আগের মালিক PIN দিন");
+    if (oldPin !== (localStorage.getItem("ownerPin") || "9999")) { alert("PIN ভুল"); return; }
+    const newOwner = prompt("নতুন মালিক PIN দিন (৪ সংখ্যা)");
+    const newStaff = prompt("নতুন স্টাফ PIN দিন (৪ সংখ্যা)");
+    if (!newOwner || !newStaff || newOwner === newStaff) { alert("দুই PIN আলাদা হতে হবে"); return; }
+    localStorage.setItem("ownerPin", newOwner);
+    localStorage.setItem("staffPin", newStaff);
+    alert("PIN বদলে গেছে");
+    return;
+  }
+
+  if (!btn.textContent.includes("স্টাফ ভিউ")) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+
+  if (!localStorage.getItem("ownerPin") || !localStorage.getItem("staffPin")) {
+    alert("প্রথমবার নিজের PIN বসান");
+    const owner = prompt("মালিক PIN বসান (৪ সংখ্যা, কাউকে বলবেন না)");
+    const staff = prompt("স্টাফ PIN বসান (৪ সংখ্যা)");
+    if (!owner || !staff || owner === staff) { alert("দুই PIN আলাদা হতে হবে"); return; }
+    localStorage.setItem("ownerPin", owner);
+    localStorage.setItem("staffPin", staff);
+    alert("PIN সেভ হয়েছে। এবার আবার স্টাফ ভিউতে চাপ দিন");
+    return;
+  }
+
+  if (sessionStorage.getItem("staffMode") === "1") {
+    const pin = prompt("মালিক PIN দিন");
+    if (pin === localStorage.getItem("ownerPin")) {
+      sessionStorage.setItem("staffMode", "0");
+      location.reload();
+    } else if (pin !== null) alert("PIN ভুল");
+  } else {
+    const pin = prompt("স্টাফ PIN দিন");
+    if (pin === localStorage.getItem("staffPin")) {
+      sessionStorage.setItem("staffMode", "1");
+      location.reload();
+    } else if (pin !== null) alert("PIN ভুল");
+  }
+}, true);
+
+setInterval(() => {
+  const exists = document.getElementById("pinChangeBtn");
+  if (sessionStorage.getItem("staffMode") === "1") { if (exists) exists.remove(); return; }
+  if (exists) return;
+  const b = document.createElement("button");
+  b.id = "pinChangeBtn";
+  b.textContent = "PIN বদলাও";
+  b.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;padding:8px 12px;border-radius:20px;border:1px solid #999;background:#fff;font-size:13px";
+  document.body.appendChild(b);
+}, 500);
