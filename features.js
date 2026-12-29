@@ -1496,3 +1496,57 @@ setInterval(() => {
     }
   }, 500);
 })();
+// সেটিংস একসাথে + অ্যাপ সম্পর্কে একসাথে
+setInterval(() => {
+  const heads = [...document.querySelectorAll("h1,h2,h3,h4")];
+
+  // সেটিংস: থিমের পেজেই দোকানের তথ্য যোগ
+  const themeH = heads.find(el =>
+    el.textContent.trim() === "থিম" && el.offsetParent);
+  if (themeH && !document.getElementById("shopSet4")) {
+    const box = document.createElement("div");
+    box.id = "shopSet4";
+    box.innerHTML = "<h3>দোকানের তথ্য</h3>";
+    const info = () => JSON.parse(localStorage.getItem("shopInfo") || "{}");
+    const add = (label, key, q) => {
+      const b = document.createElement("button");
+      const paint = () => b.textContent =
+        label + (info()[key] ? ": " + info()[key] : " বসাও");
+      paint();
+      b.onclick = () => {
+        const v = prompt(q, info()[key] || "");
+        if (v === null) return;
+        const o = info(); o[key] = v.trim();
+        localStorage.setItem("shopInfo", JSON.stringify(o));
+        paint();
+      };
+      box.appendChild(b);
+    };
+    add("দোকানের নাম", "name", "দোকানের নাম লেখো");
+    add("মালিকের নাম", "owner", "মালিকের নাম লেখো");
+    add("দোকানের মোবাইল", "mobile", "দোকানের মোবাইল নম্বর লেখো");
+    add("দোকানের ঠিকানা", "address", "দোকানের ঠিকানা লেখো");
+    themeH.parentElement.appendChild(box);
+  }
+
+  // অ্যাপ সম্পর্কে: সব ফিচারের বিস্তারিত একসাথে
+  const aboutH = heads.find(el =>
+    el.textContent.trim() === "অ্যাপ সম্পর্কে" && el.offsetParent);
+  if (aboutH && !document.getElementById("howAll2")) {
+    const d = document.createElement("div");
+    d.id = "howAll2";
+    d.innerHTML =
+    "<h3>📖 সব ফিচার কীভাবে ব্যবহার করবে</h3>" +
+    "<p><b>পরিবারের হিসাব:</b> পরিবার পেজে আয় / খরচ / সঞ্চয় বেছে টাকা ও খাত লিখে যোগ করুন।</p>" +
+    "<p><b>ধার-দেনা:</b> ⋮ → ধার-দেনা, আমি পাব / আমি দেব বেছে নাম ও টাকা লেখো, শোধ হলে শোধ হয়েছে চাপো।</p>" +
+    "<p><b>মাসিক রিপোর্ট:</b> ⋮ → মাসিক রিপোর্ট, মাস বাছলেই ওই মাসের হিসাব আসবে।</p>" +
+    "<p><b>ওষুধ ও কাজ:</b> ⋮ → ওষুধ ও কাজ, নাম ও সময় দাও, হলে হয়েছে চাপো।</p>" +
+    "<p><b>দোকানের খাতা:</b> দোকান পেজে নাম ও মোবাইল দিয়ে নতুন কাস্টমার, তার খাতায় বাকি দিলাম / টাকা পেলাম। উপরে দোকানের নাম থাকবে।</p>" +
+    "<p><b>দোকান রেজিস্ট্রেশন:</b> ⋮ → দোকান রেজিস্ট্রেশন, সাইনবোর্ডের ছবি দিয়ে যাচাই হলে নতুন খাতা খুলবে। একই ফোন নম্বরে দুই দোকান হবে না।</p>" +
+    "<p><b>দোকান রিপোর্ট:</b> ⋮ → দোকান রিপোর্ট, কে কত নিয়েছে, জমা ও বাকি আসবে।</p>" +
+    "<p><b>পেমেন্ট QR:</b> ⋮ → পেমেন্ট QR বসান। কাস্টমার ⋮ → দোকানে পেমেন্ট করুন-এ নাম বা নম্বর দিয়ে খুঁজে QR স্ক্যান করে পেমেন্ট করবে।</p>" +
+    "<p><b>স্টাফ ভিউ:</b> ⋮ → স্টাফ ভিউ, কর্মচারী শুধু দেখতে পারবে।</p>" +
+    "<p><b>সেটিংস:</b> এক সেটিংসেই থিম, লক্ষ্য ও বাজেট, নিজের খাত, ব্যাকআপ, পিন লক, আর দোকানের নাম, মালিকের নাম, মোবাইল, ঠিকানা।</p>";
+    aboutH.parentElement.appendChild(d);
+  }
+}, 500);
