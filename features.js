@@ -1808,3 +1808,14 @@ setInterval(() => {
   setInterval(fix, 300);
   fix();
 })();
+// App খুললে সবসময় দোকান দিকে থাকবে
+(() => {
+  let n = 0;
+  const t = setInterval(() => {
+    n++;
+    const b = [...document.querySelectorAll("button")]
+      .find(x => x.textContent.trim() === "দোকান");
+    if (b) b.click();
+    if (n >= 6) clearInterval(t);
+  }, 400);
+})();
