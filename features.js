@@ -660,3 +660,56 @@ setInterval(() => {
   const wrap = btns[0].parentElement;
   wrap.parentElement.insertBefore(btn, wrap);
 }, 300);
+// দোকান রিপোর্ট: নিয়েছে + জমা + বাকি
+setInterval(() => {
+  const menu = document.getElementById("menuShopReport");
+  if (!menu || menu.dataset.v2) return;
+  menu.dataset.v2 = "1";
+  menu.onclick = async () => {
+    const bn = "০১২৩৪৫৬৭৮৯";
+    const toNum = s => parseFloat(s.replace(/[০-৯]/g, d => bn.indexOf(d)).replace(/,/g, "")) || 0;
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const leaf = t => [...document.querySelectorAll("*")].filter(el => el.children.length === 0 && el.textContent.trim() === t);
+
+    const rows = [];
+    document.body.innerText.split("\n").forEach(line => {
+      const m = line.match(/^(.+?):\s*পাবেন\s*৳?([\d,০-৯]+)/);
+      if (m) rows.push({ name: m[1].trim(), due: toNum(m[2]), taken: 0, paid: 0 });
+    });
+    if (!rows.length) { alert("আগে দোকান পেজে যান"); return; }
+
+    const prog = document.createElement("div");
+    prog.style.cssText = "position:fixed;inset:0;z-index:10002;background:#0b2018;color:#fff;padding:30px;font-size:19px;text-align:center";
+    document.body.appendChild(prog);
+
+    for (let i = 0; i < rows.length; i++) {
+      prog.textContent = "রিপোর্ট তৈরি হচ্ছে... " + (i + 1) + "/" + rows.length + " (" + rows[i].name + ")";
+      const khata = leaf("খাতা")[i];
+      if (!khata) continue;
+      khata.click();
+      await wait(900);
+      document.body.innerText.split("\n").forEach(line => {
+        const m = line.match(/^[০-৯\d]{1,2}\/[০-৯\d]{1,2}\/[০-৯\d]{4}\s+(বাকি|জমা)\s*৳?([\d,০-৯]+)/);
+        if (m) { if (m[1] === "বাকি") rows[i].taken += toNum(m[2]); else rows[i].paid += toNum(m[2]); }
+      });
+      const back = [...document.querySelectorAll("*")].find(el => el.children.length === 0 && el.textContent.includes("সব কাস্টমার"));
+      if (back) back.click();
+      await wait(600);
+    }
+    prog.remove();
+
+    rows.sort((a, b) => b.due - a.due);
+    const T = rows.reduce((s, r) => s + r.taken, 0);
+    const P = rows.reduce((s, r) => s + r.paid, 0);
+    const D = rows.reduce((s, r) => s + r.due, 0);
+    const fmt = n => "৳" + n.toLocaleString("en-IN");
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10000;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:16px";
+    d.innerHTML = "<h2>দোকান রিপোর্ট</h2>" +
+      "<p>মোট নিয়েছে: " + fmt(T) + "<br>মোট জমা: " + fmt(P) + "<br>মোট বাকি: " + fmt(D) + "<br>কাস্টমার: " + rows.length + " জন</p><hr>" +
+      rows.map((r, i) => "<p><b>" + (i + 1) + ". " + r.name + "</b><br>নিয়েছে: " + fmt(r.taken) + " | জমা: " + fmt(r.paid) + " | বাকি: " + fmt(r.due) + "</p>").join("") +
+      "<button id='reportClose2' style='width:100%;padding:14px;margin-top:20px;border-radius:10px;border:none;background:#5fd3a5;font-size:17px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+    document.getElementById("reportClose2").onclick = () => d.remove();
+  };
+}, 300);
