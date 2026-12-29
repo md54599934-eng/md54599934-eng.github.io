@@ -508,3 +508,25 @@ setInterval(() => {
   const b = document.getElementById("pinChangeBtn");
   if (b) { b.style.width = "auto"; b.style.right = "auto"; }
 }, 300);
+// তথ্য পরীক্ষা (পরে মুছে ফেলবো)
+setInterval(() => {
+  if (document.getElementById("debugBtn")) return;
+  const b = document.createElement("button");
+  b.id = "debugBtn";
+  b.textContent = "তথ্য দেখো";
+  b.style.cssText = "position:fixed;right:10px;bottom:60px;z-index:9999;width:auto;padding:8px 12px;border-radius:20px;background:#ffe082;border:1px solid #999;font-size:13px";
+  b.onclick = () => {
+    let txt = "";
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const v = localStorage.getItem(k) || "";
+      txt += k + " (" + v.length + ")\n" + v.slice(0, 400) + "\n\n";
+    }
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:10px;z-index:10000;background:#fff;border:2px solid #333;padding:10px;overflow:auto;white-space:pre-wrap;font-size:11px;word-break:break-all";
+    d.textContent = txt || "কিছু পাওয়া যায়নি";
+    d.onclick = () => d.remove();
+    document.body.appendChild(d);
+  };
+  document.body.appendChild(b);
+}, 500);
