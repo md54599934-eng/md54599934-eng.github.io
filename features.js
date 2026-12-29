@@ -1326,3 +1326,28 @@ setInterval(() => {
   });
   box.appendChild(extra);
 }, 500);
+// একই ফোন নম্বরে দুই দোকান নয়
+document.addEventListener("click", async e => {
+  const btn = e.target.closest("#rgSubmit");
+  if (!btn || btn.dataset.checked) return;
+  e.preventDefault(); e.stopPropagation();
+  const mobile = document.getElementById("rgMobile").value.replace(/\D/g, "").slice(-11);
+  const email = document.getElementById("rgEmail").value.trim().toLowerCase();
+  if (mobile.length < 11) { btn.dataset.checked = "1"; btn.click(); return; }
+  btn.textContent = "নম্বর যাচাই হচ্ছে...";
+  try {
+    const url = "https://firestore.googleapis.com/v1/projects/amar-hisab-91f6c/databases/(default)/documents/shops?pageSize=300&key=AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM";
+    const docs = (await (await fetch(url)).json()).documents || [];
+    const dup = docs.some(doc => {
+      const f = doc.fields || {}, g = k => (f[k] && f[k].stringValue) || "";
+      return g("email").toLowerCase() !== email &&
+        g("mobile").replace(/\D/g, "").slice(-11) === mobile;
+    });
+    if (dup) {
+      btn.textContent = "যাচাই করে রেজিস্টার করুন";
+      alert("এই মোবাইল নম্বরে আগেই একটা দোকান খোলা আছে। অন্য নম্বর দাও।");
+      return;
+    }
+  } catch (err) {}
+  btn.dataset.checked = "1"; btn.click();
+}, true);
