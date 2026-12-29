@@ -1718,3 +1718,41 @@ setInterval(() => {
     aboutH.parentElement.appendChild(d);
   }
 }, 500);
+// সেটিংস / অ্যাপ সম্পর্কে পরিবার-দোকান বাটন থাকবে না
+setInterval(() => {
+  const bs = [...document.querySelectorAll("button")];
+  const s = bs.find(b => b.textContent.trim() === "দোকান");
+  const f = bs.find(b => b.textContent.trim() === "পরিবার");
+  const heads = [...document.querySelectorAll("h1,h2,h3,h4")];
+  const onSet = heads.some(el =>
+    el.textContent.trim() === "থিম" && el.offsetParent);
+  const onAbout = heads.some(el =>
+    el.textContent.trim() === "অ্যাপ সম্পর্কে" && el.offsetParent);
+  if (s && f && s.parentNode === f.parentNode) {
+    s.parentNode.style.display = (onSet || onAbout) ? "none" : "flex";
+    s.style.order = "-1";
+    f.style.order = "0";
+  }
+
+  // অ্যাপ সম্পর্কে পুরোনো লেখা সরাও, অনলাইনের কথা যোগ করো
+  if (onAbout) {
+    document.querySelectorAll("p").forEach(p => {
+      const t = p.textContent;
+      if (t.includes("সংস্করণ ১.৩") || t.includes("প্রতিদিনের আয়"))
+        p.style.display = "none";
+    });
+    const how = document.getElementById("howAll2");
+    if (how && !document.getElementById("onlineInfo")) {
+      const d = document.createElement("div");
+      d.id = "onlineInfo";
+      d.innerHTML =
+      "<h3>🌐 অনলাইনে যা যা নিজে নিজে হবে</h3>" +
+      "<p><b>কাস্টমার যোগ হলে:</b> নতুন কাস্টমার যোগ করলেই তার নাম ও মোবাইল নম্বর অটোমেটিক অনলাইনে চলে যাবে।</p>" +
+      "<p><b>বাকি লিখলে:</b> বাকি দিলাম লিখলেই অটোমেটিক অনলাইনে চলে যাবে, কাস্টমার নিজের ফোনে দেখতে পারবে কত বাকি হলো।</p>" +
+      "<p><b>জমা হলে:</b> টাকা পেলাম লিখলেই অটোমেটিক অনলাইনে চলে যাবে, বাকি কমে যাওয়া কাস্টমারও দেখতে পারবে।</p>" +
+      "<p><b>অনলাইন পেমেন্ট:</b> QR কোডের মাধ্যমে অনলাইনে পেমেন্ট নেওয়া যাবে। কাস্টমার দোকানের নাম বা মোবাইল নম্বর দিয়ে খুঁজে QR স্ক্যান করে টাকা পাঠাবে।</p>" +
+      "<p><b>হোয়াটসঅ্যাপে মেসেজ:</b> কাস্টমারের খাতা থেকে হোয়াটসঅ্যাপে মেসেজ পাঠানো যাবে, বাকির হিসাব জানিয়ে দেওয়ার জন্য।</p>";
+      how.appendChild(d);
+    }
+  }
+}, 400);
