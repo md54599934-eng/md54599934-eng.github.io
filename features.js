@@ -1,3 +1,15 @@
+// ভাসা বাটন প্রথম থেকেই লুকানো, কাটা ছাড়া
+(() => {
+  const st = document.createElement("style");
+  st.textContent =
+    "#shopApplyBtn,#shopRegBtn,#shopRegTop,#shopRegForce," +
+    "#pinChangeBtn,#debugBtn," +
+    "button[style*='bottom: 90px']," +
+    "button[style*='bottom: 80px']," +
+    "button[style*='bottom: 16px']" +
+    "{display:none!important}";
+  document.head.appendChild(st);
+})();
 // ভাসা বাটন প্রথম থেকেই লুকানো
 (() => {
   const st = document.createElement("style");
