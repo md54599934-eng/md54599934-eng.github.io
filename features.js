@@ -434,3 +434,15 @@ setInterval(() => {
     if (el.type === "password" || (el.placeholder || "").includes("পিন")) el.disabled = false;
   });
 }, 500);
+// Staff view fix 2
+setInterval(() => {
+  if (sessionStorage.getItem("staffMode") !== "1") return;
+  const hideWords = ["পাঠান", "বাকি দিলাম", "টাকা পেলাম", "নতুন কাস্টমার"];
+  document.querySelectorAll("button, a").forEach(el => {
+    if (hideWords.some(w => el.textContent.includes(w))) el.style.display = "none";
+  });
+  document.querySelectorAll("input, textarea, select").forEach(el => {
+    if ((el.placeholder || "").includes("পিন")) return;
+    el.disabled = true;
+  });
+}, 200);
