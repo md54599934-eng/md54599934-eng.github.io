@@ -3,7 +3,7 @@
   const st = document.createElement("style");
   st.textContent =
     "#shopApplyBtn,#shopRegBtn,#shopRegTop,#shopRegForce," +
-    "#pinChangeBtn,#debugBtn," +
+    "#pinChangeBtn,#debugBtn,#shopSet3," +
     "button[style*='bottom: 90px']," +
     "button[style*='bottom: 80px']," +
     "button[style*='bottom: 16px']" +
