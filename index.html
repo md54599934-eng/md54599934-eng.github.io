@@ -1016,5 +1016,34 @@ document.addEventListener("click", async function (e) {
   }, 600);
 })();
 </script>
+<script>
+// কাস্টমার মেসেজ বন্ধ ও QR ডিলিট ঠিক করা
+(function () {
+  const prevAlert = window.alert;
+  window.alert = function (text) {
+    if (String(text).includes("কাস্টমার")) return;
+    prevAlert(text);
+  };
+
+  document.addEventListener("click", function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t === "QR কোড বানান" || t === "অনলাইনে পাঠান")
+      localStorage.removeItem("qrDeleted");
+    if (t !== "QR কোড ডিলিট করুন") return;
+    localStorage.setItem("qrDeleted", "1");
+    Object.keys(localStorage).forEach(k => {
+      if (/qr|pay|merchant|img|image/i.test(k) && k !== "qrDeleted")
+        localStorage.removeItem(k);
+    });
+    document.querySelectorAll("img").forEach(img => img.remove());
+  }, true);
+
+  setInterval(() => {
+    if (localStorage.getItem("qrDeleted") !== "1") return;
+    if (!document.body.innerText.includes("আমার QR কোড")) return;
+    document.querySelectorAll("img").forEach(img => img.remove());
+  }, 400);
+})();
+</script>
 </body>
 </html>
