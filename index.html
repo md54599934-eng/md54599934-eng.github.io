@@ -514,5 +514,147 @@ draw();
   });
 })();
 </script>
+<script>
+// বাকি / জমার ফর্ম, পপআপ বাদ
+window.entry = function (id, type) {
+  const c = data.customers.find(x => x.id === id);
+  const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;z-index:102;background:#06231c;color:#fff;padding:20px;overflow:auto";
+  o.innerHTML = `
+    <h2>${esc(c.name)}</h2>
+    <p>${type === "due" ? "বাকি নিল" : "জমা দিল"}</p>
+    ${type === "due" ? '<input id="eNote" placeholder="কী মাল নিল? যেমন: চাল, তেল">' : ""}
+    <input id="eAmt" type="number" inputmode="numeric" placeholder="${type === "due" ? "কত টাকা বাকি?" : "কত টাকা জমা দিল?"}">
+    <button id="eSave">সেভ করুন</button>
+    <button class="ghost" id="eCancel">বাতিল</button>`;
+  document.body.appendChild(o);
+  o.querySelector("#eCancel").onclick = () => o.remove();
+  o.querySelector("#eSave").onclick = () => {
+    const amt = parseFloat(o.querySelector("#eAmt").value);
+    if (!(amt > 0)) return alert("কত টাকা, সেটা লিখুন");
+    const noteEl = o.querySelector("#eNote");
+    const note = type === "due" ? ((noteEl && noteEl.value.trim()) || "বাকি") : "জমা";
+    c.entries = c.entries || [];
+    c.entries.push({ type, amt, note, t: Date.now() });
+    o.remove();
+    save();
+  };
+};
+
+// PIN / পাসওয়ার্ডে চোখের আইকন
+function askSecret(title) {
+  return new Promise(resolve => {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:103;background:#06231c;color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:center";
+    o.innerHTML = `
+      <h2>${esc(title)}</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input id="sIn" type="password" placeholder="${esc(title)}" style="flex:1">
+        <button id="sEye" style="width:64px;font-size:24px">👁️</button>
+      </div>
+      <button id="sOk">ঠিক আছে</button>
+      <button class="ghost" id="sNo">বাতিল</button>`;
+    document.body.appendChild(o);
+    const inp = o.querySelector("#sIn");
+    inp.focus();
+    o.querySelector("#sEye").onclick = () => {
+      inp.type = inp.type === "password" ? "text" : "password";
+      o.querySelector("#sEye").textContent = inp.type === "password" ? "👁️" : "🙈";
+    };
+    o.querySelector("#sOk").onclick = () => { const v = inp.value; o.remove(); resolve(v); };
+    o.querySelector("#sNo").onclick = () => { o.remove(); resolve(null); };
+  });
+}
+
+// দোকান রেজিস্ট্রেশন: পাসওয়ার্ড ও PIN এ চোখের আইকন
+$("gShop").onclick = async () => {
+  if (reg && reg.name && reg.pass && reg.verified) return enter();
+  const name = prompt("দোকানের নাম", (reg && reg.name) || localStorage.getItem("shopName") || ""); if (!name) return;
+  const owner = prompt("মালিকের নাম", (reg && reg.owner) || ""); if (!owner) return;
+  const phone = prompt("দোকানের মোবাইল নম্বর", (reg && reg.phone) || ""); if (!phone) return;
+  const email = prompt("ইমেইল অ্যাড্রেস", (reg && reg.email) || ""); if (!email) return;
+  const pass = await askSecret("পাসওয়ার্ড, কমপক্ষে ৬ অক্ষর");
+  if (!pass || pass.length < 6) return alert("কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন");
+  const pin = await askSecret("৪ সংখ্যার PIN বসান");
+  if (!/^\d{4}$/.test(pin || "")) return alert("৪টি ইংরেজি সংখ্যার PIN দিন");
+  alert("অটোমেটিক যাচাই হচ্ছে, একটু অপেক্ষা করুন…");
+  try {
+    const { F, S, auth, db } = await fire();
+    const found = await S.getDocs(S.query(S.collection(db, "shops"),
+      S.where("phone", "==", phone.trim())));
+    const mine = found.docs.some(d => (d.data().email || "") === email.trim());
+    if (!found.empty && !mine)
+      return alert("এই ফোন নম্বর দিয়ে আগেই একটা দোকান রেজিস্টার করা আছে। অন্য নম্বর দিন, অথবা লগইন করুন।");
+    let user;
+    try { user = (await F.createUserWithEmailAndPassword(auth, email.trim(), pass)).user; }
+    catch(e) {
+      if (e.code === "auth/email-already-in-use")
+        user = (await F.signInWithEmailAndPassword(auth, email.trim(), pass)).user;
+      else throw e;
+    }
+    reg = { name: name.trim(), owner: owner.trim(), phone: phone.trim(),
+            email: email.trim(), pass, pin, holidays: [], verified: true };
+    setJ("shopReg", reg);
+    localStorage.setItem("shopName", reg.name);
+    localStorage.setItem("kcode", user.uid);
+    alert("যাচাই হয়ে গেছে, রেজিস্ট্রেশন সম্পন্ন। PIN মনে রাখুন: " + pin);
+    enter();
+  } catch(e) {
+    alert("যাচাই হয়নি, তাই রেজিস্টার হয়নি। ইমেইল, পাসওয়ার্ড আর ইন্টারনেট দেখে আবার চেষ্টা করুন। " + (e.code || ""));
+  }
+};
+
+// লগইন: PIN ও পাসওয়ার্ডে চোখের আইকন
+$("gLogin").onclick = async () => {
+  const who = prompt("কে লগইন করবেন?\n1 লিখুন = দোকান\n2 লিখুন = কাস্টমার");
+  if (who === "2") {
+    const phone = prompt("আপনার মোবাইল নম্বর"); if (!phone) return;
+    const code = prompt("দোকানের কোড"); if (!code) return;
+    setJ("custReg", { phone: phone.trim(), code: code.trim(), verified: true });
+    return goKhata(code.trim(), phone.trim());
+  }
+  if (who !== "1") return;
+  const id = prompt("ইমেইল অথবা মোবাইল নম্বর দিন"); if (!id) return;
+  const pin = await askSecret("৪ সংখ্যার PIN দিন"); if (!pin) return;
+  if (reg && (id.trim() === reg.email || id.trim() === reg.phone)) {
+    if (reg.pin && pin !== reg.pin) return alert("PIN ভুল হয়েছে");
+    if (!reg.pin) { reg.pin = pin; setJ("shopReg", reg); }
+    reg.verified = true; setJ("shopReg", reg);
+    return enter();
+  }
+  const email = id.includes("@") ? id.trim() : prompt("আপনার ইমেইল অ্যাড্রেস দিন");
+  if (!email) return;
+  const pass = await askSecret("আপনার পাসওয়ার্ড দিন"); if (!pass) return;
+  reg = { name: localStorage.getItem("shopName") || "আমার দোকান", owner: "",
+          phone: id.trim(), email: email.trim(), pass, pin, holidays: [], verified: true };
+  setJ("shopReg", reg);
+  enter();
+};
+
+// PIN বদলানো ও স্টাফ: চোখের আইকন
+$("changePin").onclick = async () => {
+  if (!reg) return;
+  if (reg.pin && await askSecret("আগের PIN দিন") !== reg.pin) return alert("PIN ভুল");
+  const pin = await askSecret("নতুন ৪ সংখ্যার PIN");
+  if (!/^\d{4}$/.test(pin || "")) return alert("৪টি ইংরেজি সংখ্যার PIN দিন");
+  reg.pin = pin; setJ("shopReg", reg);
+  alert("PIN বদলে গেছে");
+};
+$("staffBtn").onclick = async () => {
+  if (!localStorage.getItem("staffPin")) {
+    const pin = await askSecret("স্টাফ PIN বসান, ৪ সংখ্যা");
+    if (!/^\d{4}$/.test(pin || "")) return alert("৪টি ইংরেজি সংখ্যার PIN দিন");
+    localStorage.setItem("staffPin", pin);
+  }
+  if (await askSecret("স্টাফ PIN দিন") !== localStorage.getItem("staffPin")) return alert("PIN ভুল");
+  localStorage.setItem("staffOn", "1");
+  enter();
+};
+$("staffExit").onclick = async () => {
+  if (!reg || await askSecret("মালিক PIN দিন") !== reg.pin) return alert("PIN ভুল");
+  localStorage.removeItem("staffOn");
+  enter();
+};
+</script>
 </body>
 </html>
