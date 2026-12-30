@@ -130,3 +130,64 @@ window.openShopRegister = () => {
     }
   };
 };
+// ===== থ্রি ডট মেনু: স্টাফ, PIN, রিপোর্ট =====
+addMenu("menuStaff", "স্টাফ ভিউ", () => {
+  const staff = sessionStorage.getItem("staffMode") === "1";
+  if (!localStorage.getItem("ownerPin") || !localStorage.getItem("staffPin")) {
+    const o = prompt("মালিক PIN বসান (৪ সংখ্যা)"); if(!o) return;
+    const s = prompt("স্টাফ PIN বসান (৪ সংখ্যা)"); if(!s || s===o){alert("দুই PIN আলাদা হতে হবে");return;}
+    localStorage.setItem("ownerPin",o); localStorage.setItem("staffPin",s);
+    alert("PIN সেভ হয়েছে, আবার স্টাফ ভিউতে চাপ দাও"); return;
+  }
+  const pin = prompt(staff ? "মালিক PIN দিন" : "স্টাফ PIN দিন");
+  if (pin === null) return;
+  if (pin === localStorage.getItem(staff ? "ownerPin" : "staffPin")) {
+    sessionStorage.setItem("staffMode", staff ? "0" : "1"); location.reload();
+  } else alert("PIN ভুল");
+}, true);
+
+addMenu("menuPin", "PIN বদলাও", () => {
+  if (sessionStorage.getItem("staffMode")==="1"){alert("স্টাফ মোডে PIN বদলানো যাবে না");return;}
+  if (prompt("আগের মালিক PIN দিন") !== (localStorage.getItem("ownerPin")||"")){alert("PIN ভুল");return;}
+  const o=prompt("নতুন মালিক PIN (৪ সংখ্যা)"), s=prompt("নতুন স্টাফ PIN (৪ সংখ্যা)");
+  if(!o||!s||o===s){alert("দুই PIN আলাদা হতে হবে");return;}
+  localStorage.setItem("ownerPin",o); localStorage.setItem("staffPin",s); alert("PIN বদলে গেছে");
+}, true);
+
+addMenu("menuShopReport", "দোকান রিপোর্ট", async () => {
+  const bn="০১২৩৪৫৬৭৮৯";
+  const toNum=s=>parseFloat(s.replace(/[০-৯]/g,d=>bn.indexOf(d)).replace(/,/g,""))||0;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const leaf=t=>[...document.querySelectorAll("*")].filter(el=>el.children.length===0&&el.textContent.trim()===t);
+  const rows=[];
+  document.body.innerText.split("\n").forEach(line=>{
+    const m=line.match(/^(.+?):\s*পাবেন\s*৳?([\d,০-৯]+)/);
+    if(m) rows.push({name:m[1].trim(),due:toNum(m[2]),taken:0,paid:0});
+  });
+  if(!rows.length){alert("আগে দোকান পেজে যান");return;}
+  const prog=document.createElement("div");
+  prog.style.cssText="position:fixed;inset:0;z-index:10002;background:#0b2018;color:#fff;padding:30px;font-size:19px;text-align:center";
+  document.body.appendChild(prog);
+  for(let i=0;i<rows.length;i++){
+    prog.textContent="রিপোর্ট তৈরি হচ্ছে... "+(i+1)+"/"+rows.length+" ("+rows[i].name+")";
+    const khata=leaf("খাতা")[i]; if(!khata) continue;
+    khata.click(); await wait(900);
+    document.body.innerText.split("\n").forEach(line=>{
+      const m=line.match(/^[০-৯\d]{1,2}\/[০-৯\d]{1,2}\/[০-৯\d]{4}\s+(বাকি|জমা)\s*৳?([\d,০-৯]+)/);
+      if(m){ if(m[1]==="বাকি") rows[i].taken+=toNum(m[2]); else rows[i].paid+=toNum(m[2]); }
+    });
+    const back=[...document.querySelectorAll("*")].find(el=>el.children.length===0&&el.textContent.includes("সব কাস্টমার"));
+    if(back) back.click(); await wait(600);
+  }
+  prog.remove();
+  rows.sort((a,b)=>b.due-a.due);
+  const fmt=n=>"৳"+n.toLocaleString("en-IN");
+  const T=rows.reduce((s,r)=>s+r.taken,0),P=rows.reduce((s,r)=>s+r.paid,0),D=rows.reduce((s,r)=>s+r.due,0);
+  const d=document.createElement("div");
+  d.style.cssText="position:fixed;inset:0;z-index:10000;background:#0b2018;color:#fff;padding:20px;overflow:auto;font-size:16px";
+  d.innerHTML="<h2>"+shopName()+" - দোকান রিপোর্ট</h2><p>মোট নিয়েছে: "+fmt(T)+"<br>মোট জমা: "+fmt(P)+"<br>মোট বাকি: "+fmt(D)+"<br>কাস্টমার: "+rows.length+" জন</p><hr>"+
+    rows.map((r,i)=>"<p><b>"+(i+1)+". "+r.name+"</b><br>নিয়েছে: "+fmt(r.taken)+" | জমা: "+fmt(r.paid)+" | বাকি: "+fmt(r.due)+"</p>").join("")+
+    "<button id='reportClose' style='width:100%;padding:14px;margin-top:20px;border-radius:10px;border:none;background:#5fd3a5;font-size:17px'>বন্ধ করো</button>";
+  document.body.appendChild(d);
+  d.querySelector("#reportClose").onclick=()=>d.remove();
+}, true);
