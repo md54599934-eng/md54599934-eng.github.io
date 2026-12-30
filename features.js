@@ -308,3 +308,69 @@ setInterval(() => {
   add("দোকানের ঠিকানা","address","দোকানের ঠিকানা লেখো");
   themeH.parentElement.appendChild(box);
 }, 500);
+// ===== স্টাফ মোডে মালিকের জিনিস লুকানো =====
+setInterval(() => {
+  const staff = sessionStorage.getItem("staffMode") === "1";
+  ["menuPin","menuShopReport","menuQrSet"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = staff ? "none" : "block";
+  });
+  const s = document.getElementById("menuStaff");
+  if (s) s.textContent = staff ? "স্টাফ ভিউ বন্ধ" : "স্টাফ ভিউ";
+}, 400);
+
+// ===== থ্রি ডট: দোকানের QR খুঁজুন (কাস্টমারের জন্য) =====
+addMenu("menuQrFind", "দোকানের QR খুঁজুন", async () => {
+  const q = prompt("দোকানের নাম বা মোবাইল নম্বর লেখো");
+  if (!q) return;
+  const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;z-index:10005;background:#0b2018;color:#fff;padding:20px;overflow:auto";
+  d.innerHTML = "<h2>দোকানের QR</h2><div id='qrBox'>খোঁজা হচ্ছে...</div>" +
+    "<button id='qrClose' style='width:100%;padding:14px;margin-top:16px;border:none;border-radius:10px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+  document.body.appendChild(d);
+  d.querySelector("#qrClose").onclick = () => d.remove();
+  const box = d.querySelector("#qrBox");
+  try {
+    const url = "https://firestore.googleapis.com/v1/projects/amar-hisab-91f6c/databases/(default)/documents/shops?pageSize=100&key=AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM";
+    const r = await fetch(url);
+    const docs = (await r.json()).documents || [];
+    const found = docs.map(doc => {
+      const f = doc.fields || {};
+      return {
+        shop: f.shop?.stringValue || "",
+        provider: f.provider?.stringValue || "",
+        number: f.number?.stringValue || "",
+        mobile: f.mobile?.stringValue || "",
+        qr: f.paymentQR?.stringValue || ""
+      };
+    }).filter(s => s.qr && (s.shop.includes(q.trim()) || s.number.includes(q.trim()) || s.mobile.includes(q.trim())));
+    if (!found.length) { box.textContent = "এই নামে বা নম্বরে কোনো দোকানের QR পাওয়া যায়নি। দোকানদারকে আগে পেমেন্ট QR বসাতে বলো।"; return; }
+    box.innerHTML = found.map(s =>
+      "<div style='background:#fff;color:#111;border-radius:14px;padding:16px;margin:12px 0;text-align:center'>" +
+      "<h3 style='margin:0 0 8px'>" + s.shop + "</h3>" +
+      "<img src='" + s.qr + "' style='max-width:85vw;max-height:55vh'>" +
+      "<p style='font-size:18px'>" + s.provider + (s.number ? "<br><b>" + s.number + "</b>" : "") + "</p>" +
+      "<p>QR স্ক্যান করে পেমেন্ট করুন</p></div>"
+    ).join("");
+  } catch(e) { box.textContent = "খোঁজা যায়নি, ইন্টারনেট দেখো।"; }
+});
+
+// ===== কীভাবে কাজ করে =====
+setInterval(() => {
+  const box = document.getElementById("aboutFull");
+  if (!box || document.getElementById("how1")) return;
+  const d = document.createElement("div");
+  d.id = "how1";
+  d.innerHTML =
+  "<h3>📖 কোনটা কীভাবে কাজ করবে</h3>" +
+  "<p><b>হিসাব লেখা:</b> হোমে আয় / খরচ / সঞ্চয় বাছো, টাকা লেখো, খাত বাছো, যোগ করুন চাপো।</p>" +
+  "<p><b>দোকান রেজিস্ট্রেশন:</b> হোম পেজে নিচে 🏪 দোকান রেজিস্ট্রেশন করুন বাটনে চাপো, তথ্য দিয়ে রেজিস্টার করো। হয়ে গেলে ওই বাটনেই দোকানের নাম আসবে।</p>" +
+  "<p><b>দোকানের খাতা:</b> দোকানের নামের বাটনে চাপলেই খাতায় যাবে। কাস্টমারের নাম ও মোবাইল দিয়ে নতুন কাস্টমার বানাও, নাম লিখে খুঁজতেও পারবে।</p>" +
+  "<p><b>বাকি / জমা:</b> কাস্টমারের খাতা বাটনে চাপো, টাকা ও কী নিল লেখো, তারপর বাকি দিলাম বা টাকা পেলাম।</p>" +
+  "<p><b>দোকান রিপোর্ট:</b> দোকান পেজে থেকে ⋮ → দোকান রিপোর্ট। কে কত নিয়েছে, জমা, বাকি আর মোট আসবে।</p>" +
+  "<p><b>WhatsApp:</b> WhatsApp এ হিসাব পাঠান বাটনে নাম খুঁজে কাস্টমার বাছো।</p>" +
+  "<p><b>পেমেন্ট QR:</b> ⋮ → পেমেন্ট QR বসান দিয়ে নিজের QR বসাও, ⋮ → পেমেন্ট QR দেখুন দিয়ে কাস্টমারকে দেখাও। কাস্টমার ⋮ → দোকানের QR খুঁজুন দিয়ে নাম বা নম্বর লিখে খুঁজতে পারবে।</p>" +
+  "<p><b>স্টাফ ভিউ:</b> ⋮ → স্টাফ ভিউ, প্রথমবার মালিক ও স্টাফের আলাদা PIN বসাতে হবে।</p>" +
+  "<p><b>ধার-দেনা / মাসিক রিপোর্ট / ওষুধ ও কাজ:</b> সব ⋮ থ্রি ডট মেনুর ভিতরে পাবে।</p>";
+  box.appendChild(d);
+}, 500);
