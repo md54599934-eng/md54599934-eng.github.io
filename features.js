@@ -374,3 +374,16 @@ setInterval(() => {
   "<p><b>ধার-দেনা / মাসিক রিপোর্ট / ওষুধ ও কাজ:</b> সব ⋮ থ্রি ডট মেনুর ভিতরে পাবে।</p>";
   box.appendChild(d);
 }, 500);
+// ===== লেআউট ঠিক করা =====
+setInterval(() => {
+  const h = document.querySelector("h1");
+  if (!h) return;
+  if (h.parentNode) h.parentNode.style.cssText = "";
+  h.style.cssText = "display:block;width:100%;text-align:center";
+  let btn = document.getElementById("myRegBtn");
+  if (btn && btn.previousElementSibling !== h) {
+    h.after(btn);
+  }
+  if (btn) btn.style.cssText =
+    "display:block;width:92%;max-width:520px;margin:12px auto;padding:16px;font-size:20px;font-weight:bold;background:#f59e0b;color:#fff;border:none;border-radius:14px;cursor:pointer";
+}, 500);
