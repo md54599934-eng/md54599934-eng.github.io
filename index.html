@@ -1410,5 +1410,107 @@ document.addEventListener("click", async function (e) {
   fixMenu();
 })();
 </script>
+<script>
+// লগইনে তিন উপায়: ফিঙ্গারপ্রিন্ট, PIN, পাসওয়ার্ড
+(function () {
+  let bypass = false;
+  function visInputs() {
+    return [...document.querySelectorAll("input")].filter(i => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  function toast(text) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:170;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+    o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center">
+      <p style="font-size:18px">${esc(String(text))}</p>
+      <button onclick="this.closest('div').parentElement.remove()">ঠিক আছে</button></div>`;
+    document.body.appendChild(o);
+  }
+  function openPasswordLogin(loginBtn) {
+    bypass = true;
+    loginBtn.click();
+    bypass = false;
+  }
+  function autoLogin(loginBtn) {
+    openPasswordLogin(loginBtn);
+    setTimeout(() => {
+      const vals = JSON.parse(localStorage.getItem("fpLogin") || "[]");
+      visInputs().forEach((inp, i) => {
+        if (vals[i] !== undefined) {
+          inp.value = vals[i];
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      });
+      const btn = [...document.querySelectorAll("button")]
+        .find(b => /লগইন করুন/.test(b.textContent || "") && b.getBoundingClientRect().width > 0);
+      if (btn) { bypass = true; btn.click(); bypass = false; }
+    }, 600);
+  }
+  async function fpLogin(loginBtn) {
+    if (!localStorage.getItem("fpId")) return toast("আগে সেটিংস থেকে ফিঙ্গারপ্রিন্ট সেট করুন");
+    try {
+      const id = Uint8Array.from(atob(localStorage.getItem("fpId")), c => c.charCodeAt(0));
+      await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rpId: location.hostname,
+          allowCredentials: [{ type: "public-key", id }],
+          userVerification: "required",
+          timeout: 60000
+        }
+      });
+      autoLogin(loginBtn);
+    } catch (err) { toast("ফিঙ্গারপ্রিন্ট মেলেনি, আবার চেষ্টা করুন"); }
+  }
+  function pinLogin(loginBtn) {
+    const saved = localStorage.getItem("appPin");
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:171;background:#06231c;color:#fff;padding:20px;text-align:center";
+    o.innerHTML = `<h2>${saved ? "PIN দিন" : "নতুন ৪ সংখ্যার PIN বসান"}</h2>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4"
+        style="font-size:28px;text-align:center;letter-spacing:12px;width:200px">
+      <br><br>
+      <button id="pinOk">ঠিক আছে</button>
+      <button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+    document.body.appendChild(o);
+    o.querySelector("#pinOk").onclick = function () {
+      const pin = o.querySelector("#pinInput").value.trim();
+      if (!/^\d{4}$/.test(pin)) return toast("৪ সংখ্যার PIN দিন");
+      if (!saved) {
+        localStorage.setItem("appPin", pin);
+        o.remove();
+        toast("PIN বসানো হয়েছে। এবার PIN দিয়েই লগইন হবে।");
+      } else if (pin === saved) {
+        o.remove();
+        autoLogin(loginBtn);
+      } else toast("PIN ভুল হয়েছে");
+    };
+  }
+  window.addEventListener("click", function (e) {
+    if (bypass) return;
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const t = (btn.textContent || "").trim();
+    const onHome = (document.body.innerText || "").includes("স্মার্ট টালি খাতা") &&
+      (document.body.innerText || "").includes("দোকান রেজি");
+    if (!onHome || !/লগইন করুন/.test(t)) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:169;background:#06231c;color:#fff;padding:20px;text-align:center";
+    o.innerHTML = `<h2>কীভাবে লগইন করবেন?</h2>
+      <button id="wayFp" style="display:block;width:100%;margin:12px 0;padding:16px;font-size:18px">👆 ফিঙ্গারপ্রিন্ট দিয়ে</button>
+      <button id="wayPin" style="display:block;width:100%;margin:12px 0;padding:16px;font-size:18px">🔢 PIN দিয়ে</button>
+      <button id="wayPass" style="display:block;width:100%;margin:12px 0;padding:16px;font-size:18px">🔑 পাসওয়ার্ড দিয়ে</button>
+      <button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+    document.body.appendChild(o);
+    o.querySelector("#wayFp").onclick = () => { o.remove(); fpLogin(btn); };
+    o.querySelector("#wayPin").onclick = () => { o.remove(); pinLogin(btn); };
+    o.querySelector("#wayPass").onclick = () => { o.remove(); openPasswordLogin(btn); };
+  }, true);
+})();
+</script>
 </body>
 </html>
