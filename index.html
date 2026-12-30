@@ -718,5 +718,48 @@ $("staffExit").onclick = async () => {
   }, true);
 })();
 </script>
+<script>
+// কাস্টমার পেমেন্ট খোঁজা ঠিক করা
+document.addEventListener("click", async function (e) {
+  if ((e.target.textContent || "").trim() !== "খুঁজুন") return;
+  e.preventDefault();
+  e.stopPropagation();
+  const inputs = [...document.querySelectorAll("input")].filter(i => i.offsetParent !== null);
+  const phone = inputs.map(i => i.value.trim()).find(v => /^01\d{9}$/.test(v)) || "";
+  if (!phone) return alert("সঠিক মোবাইল নম্বর দিন");
+  e.target.textContent = "খুঁজছি…";
+  try {
+    const { S, db } = await fire();
+    const snap = await S.getDocs(S.collection(db, "shops"));
+    let found = null;
+    snap.forEach(d => {
+      const s = d.data();
+      const custs = s.customers || (s.data && s.data.customers) || [];
+      const c = custs.find(x => (x.phone || "").trim() === phone);
+      if (c && !found) found = { shop: s.name || s.shopName || "দোকান", cust: c };
+    });
+    if (!found) {
+      e.target.textContent = "খুঁজুন";
+      return alert("এই নম্বরে কোনো কাস্টমার পাওয়া যায়নি। দোকানে এই নম্বর দিয়ে কাস্টমার যোগ করা আছে কিনা দেখুন।");
+    }
+    const due = (found.cust.entries || []).reduce((a, x) =>
+      a + (x.type === "due" ? +x.amt : -x.amt), 0);
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:106;background:#06231c;color:#fff;padding:20px;overflow:auto";
+    o.innerHTML = `
+      <h2>${esc(found.shop)}</h2>
+      <p>${esc(found.cust.name || "")} · ${esc(phone)}</p>
+      <h1>বাকি: ৳${due}</h1>
+      ${(found.cust.entries || []).slice().reverse().map(x =>
+        `<p>${x.type === "due" ? "বাকি নিল" : "জমা দিল"} ৳${x.amt} · ${esc(x.note || "")}</p>`).join("")}
+      <button class="ghost" id="cpClose">বন্ধ করুন</button>`;
+    document.body.appendChild(o);
+    o.querySelector("#cpClose").onclick = () => o.remove();
+  } catch (err) {
+    alert("খোঁজা যায়নি। ইন্টারনেট দেখুন। " + (err.code || ""));
+  }
+  e.target.textContent = "খুঁজুন";
+}, true);
+</script>
 </body>
 </html>
