@@ -1920,3 +1920,17 @@ setInterval(function(){
     if(my.textContent!==t) my.textContent=t;
   }
 },500);
+setInterval(function(){
+  var h=document.querySelector("h1");
+  if(h){
+    h.style.cssText="display:block;width:100%;text-align:center;";
+    if(h.parentNode) h.parentNode.style.cssText="display:flex;flex-direction:column;align-items:center;width:100%;";
+  }
+  document.querySelectorAll("button,a").forEach(function(b){
+    if(b.id==="myRegBtn") return;
+    var t=b.textContent.trim();
+    var r=b.getBoundingClientRect();
+    if(t.indexOf("রেজিস্ট্রেশন")>-1 || (r.top<40 && r.left>window.innerWidth-90 && t!=="⋮"))
+      b.style.setProperty("display","none","important");
+  });
+},500);
