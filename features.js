@@ -191,3 +191,120 @@ addMenu("menuShopReport", "দোকান রিপোর্ট", async () => {
   document.body.appendChild(d);
   d.querySelector("#reportClose").onclick=()=>d.remove();
 }, true);
+// ===== দোকান পেজ: একটা WhatsApp বাটন =====
+setInterval(() => {
+  if (!isRegistered()) return;
+  const btns = [...document.querySelectorAll("button,a")]
+    .filter(el => /কে পাঠান$/.test(el.textContent.trim()));
+  if (!btns.length) return;
+  btns.forEach(b => b.style.display = "none");
+  if (document.getElementById("waOneBtn")) return;
+  const btn = document.createElement("button");
+  btn.id = "waOneBtn";
+  btn.textContent = "WhatsApp এ হিসাব পাঠান";
+  btn.style.cssText = "width:100%;padding:13px;margin:8px 0;border:none;border-radius:10px;background:#25D366;color:#fff;font-size:16px;font-weight:bold;cursor:pointer";
+  btn.onclick = () => {
+    const list = [...document.querySelectorAll("button,a")]
+      .filter(el => /কে পাঠান$/.test(el.textContent.trim()));
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:10001;background:#0b2018;color:#fff;padding:20px;overflow:auto";
+    d.innerHTML = "<h2>কাকে পাঠাবে?</h2>" +
+      "<input id='waSearch' placeholder='নাম খুঁজুন' style='width:100%;padding:13px;border-radius:10px;border:1px solid #5fd3a5;background:#123528;color:#fff;font-size:16px;box-sizing:border-box;margin-bottom:12px'>" +
+      "<div id='waList'></div>" +
+      "<button id='waClose' style='width:100%;padding:14px;margin-top:16px;border:none;border-radius:10px;background:#5fd3a5;font-size:16px'>বন্ধ করো</button>";
+    document.body.appendChild(d);
+    const box = d.querySelector("#waList");
+    list.forEach(b => {
+      const name = b.textContent.trim().replace(/ কে পাঠান$/, "");
+      const item = document.createElement("button");
+      item.textContent = name; item.dataset.name = name;
+      item.style.cssText = "display:block;width:100%;text-align:left;padding:13px;margin:6px 0;border:none;border-radius:10px;background:#17402f;color:#fff;font-size:16px;cursor:pointer";
+      item.onclick = () => { d.remove(); b.click(); };
+      box.appendChild(item);
+    });
+    d.querySelector("#waSearch").oninput = e => {
+      const q = e.target.value.trim();
+      [...box.children].forEach(i => i.style.display = i.dataset.name.includes(q) ? "block" : "none");
+    };
+    d.querySelector("#waClose").onclick = () => d.remove();
+  };
+  const wrap = btns[0].parentElement;
+  wrap.parentElement.insertBefore(btn, wrap);
+}, 400);
+
+// ===== থ্রি ডট: পেমেন্ট QR বসান / দেখুন =====
+addMenu("menuQrSet", "পেমেন্ট QR বসান", () => {
+  const provider = prompt("কোনটা? যেমন বিকাশ / নগদ / রকেট");
+  if (!provider) return;
+  const number = prompt("নম্বর লেখো") || "";
+  const file = document.createElement("input");
+  file.type = "file"; file.accept = "image/*";
+  file.onchange = () => {
+    const r = new FileReader();
+    r.onload = async () => {
+      try {
+        const base = "https://www.gstatic.com/firebasejs/13.4.0/";
+        const [A,F,S] = await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+        const appFb = A.getApps()[0] || A.initializeApp({apiKey:"AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM",authDomain:"amar-hisab-91f6c.firebaseapp.com",projectId:"amar-hisab-91f6c",appId:"1:770808389818:web:445ba196c5354a625ba283"});
+        const auth = F.getAuth(appFb);
+        if (!auth.currentUser)
+          await F.signInWithEmailAndPassword(auth, localStorage.getItem("kemail"), localStorage.getItem("kpass"));
+        await S.setDoc(S.doc(S.getFirestore(appFb),"shops",auth.currentUser.uid),
+          {shop:shopName(), provider, number, paymentQR:r.result}, {merge:true});
+        alert("পেমেন্ট QR বসানো হয়েছে");
+      } catch(e){ alert("হয়নি: " + (e.code||e.message)); }
+    };
+    if (file.files[0]) r.readAsDataURL(file.files[0]);
+  };
+  file.click();
+}, true);
+
+addMenu("menuQrShow", "পেমেন্ট QR দেখুন", async () => {
+  const reg = JSON.parse(localStorage.getItem("shopRegistered") || "{}");
+  if (!reg.code) { alert("আগে দোকান রেজিস্ট্রেশন করো"); return; }
+  const url = "https://firestore.googleapis.com/v1/projects/amar-hisab-91f6c/databases/(default)/documents/shops/" +
+    encodeURIComponent(reg.code) + "?key=AIzaSyD5o_mrVIHwbkqLoqOpYAk42EnaB5IFLxM";
+  const r = await fetch(url);
+  const f = r.ok ? ((await r.json()).fields || {}) : {};
+  if (!f.paymentQR) { alert("এই দোকানের QR পাওয়া যায়নি, আগে পেমেন্ট QR বসান"); return; }
+  const amount = prompt("কত টাকা নেবে? (খালি রাখলেও চলবে)", "");
+  const ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;inset:0;background:#fff;color:#111;z-index:10005;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center";
+  ov.innerHTML = "<h2 style='margin:0'>" + (f.shop?.stringValue || shopName()) + "</h2>" +
+    (amount ? "<div style='font-size:34px;font-weight:bold'>৳" + amount + "</div>" : "") +
+    "<img src='" + f.paymentQR.stringValue + "' style='max-width:88vw;max-height:60vh'>" +
+    "<div style='font-size:20px'>" + (f.provider?.stringValue || "") +
+    (f.number?.stringValue ? "<br><b>" + f.number.stringValue + "</b>" : "") +
+    "<br>QR স্ক্যান করে পেমেন্ট করুন</div>" +
+    "<button style='font-size:18px;padding:12px 34px'>বন্ধ করুন</button>";
+  ov.querySelector("button").onclick = () => ov.remove();
+  document.body.appendChild(ov);
+}, true);
+
+// ===== সেটিংসে দোকানের তথ্য =====
+setInterval(() => {
+  if (!isRegistered()) return;
+  const themeH = [...document.querySelectorAll("h2")]
+    .find(el => el.textContent.trim() === "থিম" && el.offsetParent);
+  if (!themeH || document.getElementById("shopSet3")) return;
+  const box = document.createElement("div");
+  box.id = "shopSet3";
+  box.innerHTML = "<h2>দোকানের তথ্য</h2>";
+  const info = () => JSON.parse(localStorage.getItem("shopInfo") || "{}");
+  const add = (label, key, q) => {
+    const b = document.createElement("button");
+    const paint = () => b.textContent = label + (info()[key] ? ": " + info()[key] : " বসাও");
+    paint();
+    b.onclick = () => {
+      const v = prompt(q, info()[key] || "");
+      if (v === null) return;
+      const o = info(); o[key] = v.trim();
+      localStorage.setItem("shopInfo", JSON.stringify(o)); paint();
+    };
+    box.appendChild(b);
+  };
+  add("মালিকের নাম","owner","মালিকের নাম লেখো");
+  add("দোকানের মোবাইল","mobile","দোকানের মোবাইল নম্বর লেখো");
+  add("দোকানের ঠিকানা","address","দোকানের ঠিকানা লেখো");
+  themeH.parentElement.appendChild(box);
+}, 500);
