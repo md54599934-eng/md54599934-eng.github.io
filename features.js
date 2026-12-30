@@ -1852,3 +1852,14 @@ setInterval(function(){
     }
   }
 },300);
+setInterval(function(){
+  var reg=document.getElementById("shopRegTop");
+  document.querySelectorAll("button").forEach(function(b){
+    var t=b.textContent.trim();
+    if(t==="পরিবার") b.style.setProperty("display","none","important");
+    if(t==="দোকান" && reg && reg.previousElementSibling!==b){
+      b.parentNode.insertBefore(reg,b.nextSibling);
+      reg.style.cssText="display:block !important;position:static !important;width:100%;margin:8px 0;";
+    }
+  });
+},300);
