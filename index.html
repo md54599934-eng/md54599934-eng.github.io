@@ -1326,5 +1326,28 @@ document.addEventListener("click", async function (e) {
   fixMyQr();
 })();
 </script>
+<script>
+// রেজিস্ট্রেশন পেজে থ্রি ডট মেনু লুকানো
+(function () {
+  function isVisible(el) {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function fixMenu() {
+    const onRegPage = [...document.querySelectorAll("h1, h2, h3, p, div, span")]
+      .some(el => el.children.length === 0 && isVisible(el) &&
+        (el.textContent || "").trim().includes("রেজিস্ট্রেশন"));
+    [...document.querySelectorAll("button, a, div, span")].forEach(el => {
+      const t = (el.textContent || "").trim();
+      if (t === "⋮" || t === "⋯" || t === "☰" || t === "...") {
+        el.style.display = onRegPage ? "none" : "";
+      }
+    });
+  }
+  new MutationObserver(fixMenu).observe(document.body, { childList: true, subtree: true });
+  setInterval(fixMenu, 500);
+  fixMenu();
+})();
+</script>
 </body>
 </html>
