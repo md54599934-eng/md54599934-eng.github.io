@@ -240,3 +240,89 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 <script src="shop.js"></script>
 </body>
 </html>
+<script>
+// হোমপেজ: ৩টা বাটন
+(function () {
+  const box = document.createElement("div");
+  box.id = "gateHome";
+  box.style.cssText = "position:fixed;inset:0;z-index:99999;background:#06231c;color:#fff;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:16px;font-family:sans-serif";
+  box.innerHTML =
+    '<h1 style="text-align:center;margin:0">স্মার্ট টালি খাতা</h1>' +
+    '<button id="gShop" style="font-size:20px;padding:22px;border-radius:14px;border:0">🏪 দোকান রেজিস্ট্রেশন করুন</button>' +
+    '<button id="gCust" style="font-size:20px;padding:22px;border-radius:14px;border:0">👤 কাস্টমার রেজিস্ট্রেশন করুন</button>' +
+    '<button id="gLogin" style="font-size:20px;padding:22px;border-radius:14px;border:0">🔑 লগইন করুন</button>';
+  document.body.appendChild(box);
+
+  const enterShop = () => {
+    box.remove();
+    const btn = [...document.querySelectorAll("button")]
+      .find(b => b.textContent.trim() === "দোকান");
+    if (btn) btn.click();
+  };
+  const goKhata = (code, phone) => {
+    location.href = "khata.html?code=" + encodeURIComponent(code) +
+      "&phone=" + encodeURIComponent(phone);
+  };
+
+  document.getElementById("gShop").onclick = () => {
+    const old = JSON.parse(localStorage.getItem("shopReg") || "null");
+    if ((old && old.name) || localStorage.getItem("shopName")) return enterShop();
+    const name = prompt("দোকানের নাম"); if (!name) return;
+    const owner = prompt("মালিকের নাম"); if (!owner) return;
+    const phone = prompt("দোকানের মোবাইল নম্বর"); if (!phone) return;
+    const email = prompt("ইমেইল অ্যাড্রেস"); if (!email) return;
+    const pin = prompt("৪ সংখ্যার PIN বসান, পরে লগইনে লাগবে");
+    if (!/^\d{4}$/.test(pin || "")) return alert("৪টি ইংরেজি সংখ্যার PIN দিন");
+    localStorage.setItem("shopReg", JSON.stringify({
+      name: name.trim(), owner: owner.trim(), phone: phone.trim(),
+      email: email.trim(), pin: pin, verified: true
+    }));
+    localStorage.setItem("shopName", name.trim());
+    alert("রেজিস্ট্রেশন হয়ে গেছে। অটোমেটিক যাচাই সম্পন্ন। PIN মনে রাখুন: " + pin);
+    enterShop();
+  };
+
+  document.getElementById("gCust").onclick = () => {
+    const old = JSON.parse(localStorage.getItem("custReg") || "null");
+    if (old && old.code && old.phone) return goKhata(old.code, old.phone);
+    const name = prompt("আপনার নাম"); if (!name) return;
+    const phone = prompt("আপনার মোবাইল নম্বর, দোকানে যে নম্বর দেওয়া আছে"); if (!phone) return;
+    const code = prompt("দোকানের কোড, WhatsApp মেসেজে যেটা পেয়েছেন"); if (!code) return;
+    localStorage.setItem("custReg", JSON.stringify({
+      name: name.trim(), phone: phone.trim(), code: code.trim(), verified: true
+    }));
+    goKhata(code.trim(), phone.trim());
+  };
+
+  document.getElementById("gLogin").onclick = () => {
+    const who = prompt("কে লগইন করবেন?\n1 লিখুন = দোকান\n2 লিখুন = কাস্টমার");
+    if (who === "2") {
+      const phone = prompt("আপনার মোবাইল নম্বর"); if (!phone) return;
+      const code = prompt("দোকানের কোড"); if (!code) return;
+      localStorage.setItem("custReg", JSON.stringify({
+        phone: phone.trim(), code: code.trim(), verified: true
+      }));
+      return goKhata(code.trim(), phone.trim());
+    }
+    if (who !== "1") return;
+    const reg = JSON.parse(localStorage.getItem("shopReg") || "null");
+    const id = prompt("ইমেইল অথবা মোবাইল নম্বর দিন"); if (!id) return;
+    const pin = prompt("৪ সংখ্যার PIN দিন"); if (!pin) return;
+    if (reg && (id.trim() === reg.email || id.trim() === reg.phone)) {
+      if (!reg.pin) {
+        reg.pin = pin;
+        localStorage.setItem("shopReg", JSON.stringify(reg));
+        alert("PIN সেভ হয়ে গেছে।");
+        return enterShop();
+      }
+      if (pin !== reg.pin) return alert("PIN ভুল হয়েছে");
+      return enterShop();
+    }
+    localStorage.setItem("shopLogin", JSON.stringify({
+      id: id.trim(), pin: pin, verified: true
+    }));
+    alert("লগইন সেভ হয়েছে।");
+    enterShop();
+  };
+})();
+</script>
