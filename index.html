@@ -658,46 +658,6 @@ $("staffExit").onclick = async () => {
   enter();
 };
 </script>
-<script>
-// QR কার্ড বানানো ঠিক করা
-(function () {
-  let qrType = "Nagad";
-  document.addEventListener("click", function (e) {
-    const t = (e.target.textContent || "").trim();
-    if (t.includes("বিকাশ")) qrType = "bKash";
-    if (t.includes("নগদ")) qrType = "Nagad";
-    if (t.includes("রকেট")) qrType = "Rocket";
-    if (t.includes("মার্চেন্ট")) qrType = "Merchant";
-    if (t !== "QR কোড বানান") return;
 
-    e.preventDefault();
-    e.stopPropagation();
-
-    const inputs = [...document.querySelectorAll("input")]
-      .filter(i => i.offsetParent !== null && i.type !== "file");
-    const shop = inputs[0] ? inputs[0].value.trim() : "";
-    const num = inputs[1] ? inputs[1].value.trim() : "";
-    if (!num) return alert("আগে নম্বরটা দিন, তারপর QR কোড বানান চাপুন");
-
-    const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
-      encodeURIComponent(qrType + ": " + num);
-    const o = document.createElement("div");
-    o.style.cssText = "position:fixed;inset:0;z-index:104;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
-    o.innerHTML = `
-      <div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:20px auto">
-        <h2>${esc(shop || "আমার দোকান")}</h2>
-        <p><b>${esc(qrType)}</b></p>
-        <img src="${qr}" style="width:260px;height:260px">
-        <h3>${esc(num)}</h3>
-        <p>স্ক্যান করে টাকা পাঠান</p>
-      </div>
-      <button id="qrDl">QR ডাউনলোড করুন</button>
-      <button class="ghost" id="qrClose">বন্ধ করুন</button>`;
-    document.body.appendChild(o);
-    o.querySelector("#qrClose").onclick = () => o.remove();
-    o.querySelector("#qrDl").onclick = () => window.open(qr, "_blank");
-  }, true);
-})();
-</script>
 </body>
 </html>
