@@ -1380,5 +1380,35 @@ document.addEventListener("click", async function (e) {
   fixMenu();
 })();
 </script>
+<script>
+// কোণার মেনু সরাসরি ধরে লুকানো
+(function () {
+  function fixMenu() {
+    const onRegPage = /রেজি.্ট্রেশন|লগইন করুন/.test(document.body.innerText || "");
+    let el = document.elementFromPoint(innerWidth - 32, 32);
+    while (el && el !== document.body) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 90 && r.height < 90) {
+        if (onRegPage) {
+          el.dataset.hiddenByReg = "1";
+          el.style.setProperty("visibility", "hidden", "important");
+          el.style.setProperty("pointer-events", "none", "important");
+        }
+        break;
+      }
+      el = el.parentElement;
+    }
+    if (!onRegPage) {
+      document.querySelectorAll("[data-hidden-by-reg]").forEach(x => {
+        x.style.visibility = "";
+        x.style.pointerEvents = "";
+        delete x.dataset.hiddenByReg;
+      });
+    }
+  }
+  setInterval(fixMenu, 400);
+  fixMenu();
+})();
+</script>
 </body>
 </html>
