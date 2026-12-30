@@ -1569,5 +1569,21 @@ document.addEventListener("click", async function (e) {
   addBtn();
 })();
 </script>
+<script>
+// সব জায়গা থেকে ইমেইল লুকানো
+(function () {
+  function hideMail() {
+    [...document.querySelectorAll("p, div, span, h1, h2, h3, a")].forEach(el => {
+      const t = (el.textContent || "").trim();
+      if (/^✉️?\s*[\w.+-]+@[\w-]+\.[\w.]+$/.test(t) && el.children.length === 0) {
+        el.style.display = "none";
+      }
+    });
+  }
+  new MutationObserver(hideMail).observe(document.body, { childList: true, subtree: true });
+  setInterval(hideMail, 600);
+  hideMail();
+})();
+</script>
 </body>
 </html>
