@@ -356,4 +356,163 @@ $("staffBtn").onclick = () => {
     if (!/^\d{4}$/.test(pin || "")) return alert("৪টি ইংরেজি সংখ্যার PIN দিন");
     localStorage.setItem("staffPin", pin);
   }
-  if (prompt("স্টাফ PIN দিন") !== local
+    if (prompt("স্টাফ PIN দিন") !== localStorage.getItem("staffPin")) return alert("PIN ভুল");
+  localStorage.setItem("staffOn", "1");
+  enter();
+};
+$("staffExit").onclick = () => {
+  if (!reg || prompt("মালিক PIN দিন") !== reg.pin) return alert("PIN ভুল");
+  localStorage.removeItem("staffOn");
+  enter();
+};
+$("logout").onclick = () => location.reload();
+
+draw();
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// থ্রি ডট মেনু: হিসাব, দোকান, রিপোর্ট, সেটিংস, QR সব এখানে
+(function () {
+  const dot = document.createElement("button");
+  dot.textContent = "⋮";
+  dot.style.cssText = "position:fixed;top:10px;right:10px;z-index:100;width:52px;height:52px;border-radius:50%;font-size:28px;padding:0";
+  document.body.appendChild(dot);
+
+  const menu = document.createElement("div");
+  menu.style.cssText = "position:fixed;top:70px;right:10px;z-index:100;background:#0b3529;border-radius:14px;padding:10px;width:250px;display:none;max-height:85vh;overflow:auto";
+  menu.innerHTML = `
+    <button data-a="home">🧾 হিসাব</button>
+    <button data-a="shop">🏪 দোকান</button>
+    <button data-a="report">📊 রিপোর্ট</button>
+    <button data-a="set">⚙️ সেটিংস</button>
+    <button data-a="make">▦ QR কোড বানান</button>
+    <button data-a="myqr">▦ আমার QR দেখুন</button>
+    <button data-a="pay">💳 কাস্টমার পেমেন্ট</button>
+    <button data-a="about">ℹ️ অ্যাপ সম্পর্কে</button>`;
+  document.body.appendChild(menu);
+  dot.onclick = () => menu.style.display = menu.style.display === "none" ? "block" : "none";
+
+  function sheet(title) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:101;background:#06231c;color:#fff;padding:20px;overflow:auto";
+    o.innerHTML = `<h2>${esc(title)}</h2><div class="body"></div>
+      <button class="close">বন্ধ করুন</button>`;
+    o.querySelector(".close").onclick = () => o.remove();
+    document.body.appendChild(o);
+    return o.querySelector(".body");
+  }
+  function drawQR(el, text) {
+    el.innerHTML = "";
+    new QRCode(el, { text, width: 240, height: 240 });
+    const n = el.querySelector("img,canvas");
+    if (n) n.style.cssText = "background:#fff;padding:10px;border-radius:12px";
+  }
+  const qrText = q => `${q.type}\n${q.name}\n${q.number}`;
+
+  function saveQR(q) {
+    setJ("shopQR", q);
+    if (reg) { reg.qr = q; setJ("shopReg", reg); }
+    sync();
+  }
+
+  function makeQR() {
+    const b = sheet("QR কোড বানান");
+    b.innerHTML = `
+      <p>কোন অ্যাকাউন্টের QR?</p>
+      <button data-t="bKash">বিকাশ পার্সোনাল</button>
+      <button data-t="Nagad">নগদ পার্সোনাল</button>
+      <button data-t="Rocket">রকেট পার্সোনাল</button>
+      <button data-t="Merchant">মার্চেন্ট অ্যাকাউন্ট</button>
+      <div id="qrForm"></div>
+      <hr>
+      <p>আগে থেকে মার্চেন্ট QR ছবি থাকলে এখানে বসান:</p>
+      <input id="qrImg" type="file" accept="image/*">
+      <div id="qrOut" style="text-align:center"></div>`;
+    b.querySelectorAll("[data-t]").forEach(btn => btn.onclick = () => {
+      const type = btn.dataset.t;
+      $("qrForm").innerHTML = `
+        <input id="qrName" placeholder="দোকানের নাম" value="${esc((reg && reg.name) || "")}">
+        <input id="qrNum" placeholder="${type} নম্বর দিন">
+        <button id="qrGo">QR কোড বানান</button>`;
+      $("qrGo").onclick = () => {
+        const q = { type, name: $("qrName").value.trim(), number: $("qrNum").value.trim(), img: "" };
+        if (!q.name || !q.number) return alert("দোকানের নাম আর নম্বর দিন");
+        saveQR(q);
+        drawQR($("qrOut"), qrText(q));
+        $("qrOut").insertAdjacentHTML("beforeend",
+          `<p>${esc(q.type)}<br><b>${esc(q.name)}</b><br>${esc(q.number)}</p><p>QR সেভ হয়ে গেছে।</p>`);
+      };
+    });
+    $("qrImg").onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const q = { type: "Merchant", name: (reg && reg.name) || "", number: (reg && reg.phone) || "", img: r.result };
+        saveQR(q);
+        $("qrOut").innerHTML = `<img src="${r.result}" style="max-width:260px;background:#fff;padding:10px;border-radius:12px">
+          <p>মার্চেন্ট QR সেভ হয়ে গেছে।</p>`;
+      };
+      r.readAsDataURL(f);
+    };
+  }
+
+  function myQR() {
+    const q = getJ("shopQR", null);
+    const b = sheet("আমার QR কোড");
+    if (!q) return b.innerHTML = "<p>এখনো QR বানানো হয়নি। থ্রি ডট মেনু থেকে QR কোড বানান।</p>";
+    b.innerHTML = `<div id="myOut" style="text-align:center"></div>
+      <p style="text-align:center">${esc(q.type)}<br><b>${esc(q.name)}</b><br>${esc(q.number)}</p>`;
+    if (q.img) $("myOut").innerHTML = `<img src="${q.img}" style="max-width:260px;background:#fff;padding:10px;border-radius:12px">`;
+    else drawQR($("myOut"), qrText(q));
+  }
+
+  async function pay() {
+    const b = sheet("কাস্টমার পেমেন্ট");
+    b.innerHTML = `
+      <input id="payQ" placeholder="দোকানের নাম অথবা ফোন নম্বর খুঁজুন">
+      <button id="payGo">খুঁজুন</button>
+      <div id="payOut"></div>`;
+    $("payGo").onclick = async () => {
+      const q = $("payQ").value.trim();
+      if (!q) return;
+      $("payOut").innerHTML = "<p>খোঁজা হচ্ছে…</p>";
+      try {
+        const { S, db } = await fire();
+        const col = S.collection(db, "shops");
+        let snap = await S.getDocs(S.query(col, S.where("phone", "==", q)));
+        if (snap.empty) snap = await S.getDocs(S.query(col, S.where("shop", "==", q)));
+        if (snap.empty) return $("payOut").innerHTML = "<p>এই নামে বা নম্বরে দোকান পাওয়া যায়নি। ঠিক নাম বা নম্বর দিন।</p>";
+        const s = snap.docs[0].data();
+        if (!s.qr) return $("payOut").innerHTML = `<p><b>${esc(s.shop)}</b><br>এই দোকান এখনো QR বসায়নি।</p>`;
+        $("payOut").innerHTML = `<div style="text-align:center">
+          ${s.photo ? `<img class="shop" src="${s.photo}">` : ""}
+          <h3>${esc(s.shop)}</h3><p>${esc(s.qr.type)} • ${esc(s.qr.number)}</p>
+          <div id="payQR"></div>
+          <p>বিকাশ / নগদ / রকেট অ্যাপ দিয়ে এই QR স্ক্যান করে পে করুন।</p></div>`;
+        if (s.qr.img) $("payQR").innerHTML = `<img src="${s.qr.img}" style="max-width:260px;background:#fff;padding:10px;border-radius:12px">`;
+        else drawQR($("payQR"), qrText(s.qr));
+      } catch(e) {
+        $("payOut").innerHTML = "<p>খোঁজা যায়নি। ইন্টারনেট দেখুন। " + esc(e.code || "") + "</p>";
+      }
+    };
+  }
+
+  menu.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+    menu.style.display = "none";
+    const a = btn.dataset.a;
+    const pages = { home: "p-home", shop: "p-shop", report: "p-report", set: "p-set" };
+    if (pages[a]) {
+      $("gate").style.display = "none";
+      show(pages[a]);
+    }
+    if (a === "make") makeQR();
+    if (a === "myqr") myQR();
+    if (a === "pay") pay();
+    if (a === "about") sheet("অ্যাপ সম্পর্কে").innerHTML =
+      "<p>স্মার্ট টালি খাতা</p><p>দোকানের বাকি হিসাব, কাস্টমারের অনলাইন হিসাব, WhatsApp মেসেজ আর QR পেমেন্টের অ্যাপ।</p>";
+  });
+})();
+</script>
+</body>
+</html>
