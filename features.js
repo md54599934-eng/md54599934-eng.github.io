@@ -53,3 +53,16 @@ setInterval(() => {
     : "🏪 দোকান রেজিস্ট্রেশন করুন";
   if (btn.textContent !== t) btn.textContent = t;
 }, 500);
+// ===== পরিবারের হিসাব থ্রি ডট মেনুতে =====
+addMenu("menuFamily", "👨‍👩‍👧 পরিবারের হিসাব", () => {
+  const fam = document.getElementById("famTab") ||
+    [...document.querySelectorAll("button")].find(b => b.textContent.trim() === "পরিবার");
+  if (fam) { fam.style.display = ""; fam.click(); fam.style.display = "none"; }
+});
+
+setInterval(() => {
+  document.querySelectorAll("button").forEach(b => {
+    if (b.textContent.trim() === "পরিবার")
+      b.style.setProperty("display", "none", "important");
+  });
+}, 400);
