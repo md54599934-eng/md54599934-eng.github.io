@@ -1934,3 +1934,39 @@ setInterval(function(){
       b.style.setProperty("display","none","important");
   });
 },500);
+for(var i=1;i<10000;i++){ clearInterval(i); }
+(function(){
+  var st=document.createElement("style");
+  st.textContent="#shopRegTop,#shopRegOld{display:none !important} h1{display:block !important;width:100% !important;text-align:center !important}";
+  document.head.appendChild(st);
+  function fix(){
+    document.querySelectorAll("button").forEach(function(b){
+      var t=b.textContent.trim();
+      if(t==="পরিবার") b.style.display="none";
+      if(b.id!=="myRegBtn" && t.indexOf("রেজিস্ট্রেশন")>-1) b.style.display="none";
+    });
+    if(!document.getElementById("myRegBtn")){
+      var h=document.querySelector("h1");
+      if(h){
+        var sn=localStorage.getItem("shopName");
+        var btn=document.createElement("button");
+        btn.id="myRegBtn";
+        btn.textContent=sn ? "🏪 "+sn+" - দোকানের খাতা" : "🏪 দোকান রেজিস্ট্রেশন করুন";
+        btn.style.cssText="display:block;width:92%;margin:12px auto;padding:16px;font-size:20px;font-weight:bold;background:#f59e0b;color:#fff;border:none;border-radius:14px;";
+        btn.onclick=function(){
+          if(localStorage.getItem("shopName")){
+            document.querySelectorAll("button").forEach(function(b){
+              if(b.textContent.trim()==="দোকান") b.click();
+            });
+          }else{
+            var old=document.getElementById("shopRegTop");
+            if(old) old.click();
+          }
+        };
+        h.parentNode.insertBefore(btn,h.nextSibling);
+      }
+    }
+  }
+  fix();
+  new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+})();
