@@ -902,5 +902,48 @@ document.addEventListener("click", async function (e) {
   }, true);
 })();
 </script>
+<script>
+// কাস্টমার পেমেন্টে দোকান খোঁজা
+document.addEventListener("click", async function (e) {
+  if ((e.target.textContent || "").trim() !== "খুঁজুন") return;
+  const q = [...document.querySelectorAll("input")]
+    .filter(i => i.offsetParent !== null)
+    .map(i => i.value.trim()).find(v => v) || "";
+  if (!q) return;
+  window.__quiet = true;
+  setTimeout(() => window.__quiet = false, 4000);
+  try {
+    const { S, db } = await fire();
+    const snap = await S.getDocs(S.collection(db, "shops"));
+    const list = [];
+    snap.forEach(d => {
+      const s = d.data();
+      const byPhone = (s.phone || "").trim() === q || (s.payNumber || "").trim() === q;
+      const byName = (s.name || "").toLowerCase().includes(q.toLowerCase());
+      if (byPhone || byName) list.push(s);
+    });
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:122;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
+    o.innerHTML = `<h2>দোকান খোঁজা</h2>` +
+      (list.length ? list.map(s => {
+        const num = s.payNumber || s.phone || "";
+        const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+          encodeURIComponent((s.payType || "") + ": " + num);
+        return `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto">
+          <h2>${esc(s.name || "দোকান")}</h2>
+          <p><b>${esc(s.payType || "")}</b></p>
+          <img src="${qr}" style="width:240px;height:240px">
+          <h3>${esc(num)}</h3>
+          <p>স্ক্যান করে টাকা পাঠান</p></div>`;
+      }).join("") : "<p>এই নম্বর বা নামে কোনো দোকান পাওয়া যায়নি। দোকান থেকে অনলাইনে পাঠান করা আছে কিনা দেখুন।</p>") +
+      `<button class="ghost" id="shopClose">বন্ধ করুন</button>`;
+    document.body.appendChild(o);
+    o.querySelector("#shopClose").onclick = () => o.remove();
+  } catch (err) {
+    window.__quiet = false;
+    alert("খোঁজা যায়নি। ইন্টারনেট দেখুন। " + (err.code || ""));
+  }
+}, true);
+</script>
 </body>
 </html>
