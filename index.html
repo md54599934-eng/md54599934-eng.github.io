@@ -1512,5 +1512,62 @@ document.addEventListener("click", async function (e) {
   }, true);
 })();
 </script>
+<script>
+// সেটিংসে ফিঙ্গারপ্রিন্ট বাটন
+(function () {
+  const enc = s => new TextEncoder().encode(s);
+  function toast(text) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:160;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+    o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center">
+      <p style="font-size:18px">${esc(String(text))}</p>
+      <button onclick="this.closest('div').parentElement.remove()">ঠিক আছে</button></div>`;
+    document.body.appendChild(o);
+  }
+  async function enroll() {
+    if (localStorage.getItem("fpId")) {
+      localStorage.removeItem("fpId");
+      toast("ফিঙ্গারপ্রিন্ট লগইন বন্ধ করা হয়েছে");
+      return;
+    }
+    try {
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: "আমার দোকান QR", id: location.hostname },
+          user: { id: enc(localStorage.getItem("payNumber") || "user"),
+                  name: localStorage.getItem("shopName") || "user",
+                  displayName: localStorage.getItem("shopName") || "user" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
+          timeout: 60000
+        }
+      });
+      localStorage.setItem("fpId", btoa(String.fromCharCode(...new Uint8Array(cred.rawId))));
+      toast("ফিঙ্গারপ্রিন্ট সেট হয়ে গেছে। এখন থেকে আঙুল দিয়েই লগইন হবে।");
+    } catch (err) { toast("ফিঙ্গারপ্রিন্ট সেট হয়নি: " + err.name); }
+  }
+  function addBtn() {
+    const logout = [...document.querySelectorAll("button")]
+      .find(b => (b.textContent || "").includes("লগআউট") && b.getBoundingClientRect().width > 0);
+    const onSettings = (document.body.innerText || "").includes("PIN বদলান");
+    let btn = document.getElementById("fpSettingsBtn");
+    if (onSettings && logout && !btn) {
+      btn = document.createElement("button");
+      btn.id = "fpSettingsBtn";
+      btn.onclick = enroll;
+      logout.parentElement.insertBefore(btn, logout);
+    }
+    if (btn) {
+      btn.textContent = localStorage.getItem("fpId")
+        ? "👆 ফিঙ্গারপ্রিন্ট লগইন বন্ধ করুন"
+        : "👆 ফিঙ্গারপ্রিন্ট লগইন সেট করুন";
+      btn.style.display = onSettings ? "" : "none";
+    }
+  }
+  setInterval(addBtn, 600);
+  addBtn();
+})();
+</script>
 </body>
 </html>
