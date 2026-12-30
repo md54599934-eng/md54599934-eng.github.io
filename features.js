@@ -1888,3 +1888,35 @@ setInterval(function(){
     if(my) my.textContent=sn ? "🏪 "+sn : "🏪 দোকান রেজিস্ট্রেশন করুন";
   },500);
 })();
+setInterval(function(){
+  var reg=document.getElementById("shopRegTop");
+  if(reg){ reg.id="shopRegOld"; reg.style.setProperty("display","none","important"); }
+  var old=document.getElementById("shopRegOld");
+  if(old) old.style.setProperty("display","none","important");
+  document.querySelectorAll("button").forEach(function(b){
+    if(b.textContent.trim()==="পরিবার")
+      b.style.setProperty("display","none","important");
+  });
+  var my=document.getElementById("myRegBtn");
+  if(!my){
+    var h=document.querySelector("h1");
+    if(h){
+      my=document.createElement("button");
+      my.id="myRegBtn";
+      my.style.cssText="display:block;width:92%;margin:12px auto;padding:16px;font-size:20px;font-weight:bold;background:#f59e0b;color:#fff;border:none;border-radius:14px;";
+      my.onclick=function(){
+        if(localStorage.getItem("shopName")){
+          document.querySelectorAll("button").forEach(function(b){
+            if(b.textContent.trim()==="দোকান") b.click();
+          });
+        }else if(old){ old.click(); }
+      };
+      h.parentNode.insertBefore(my,h.nextSibling);
+    }
+  }
+  if(my){
+    var sn=localStorage.getItem("shopName");
+    var t=sn ? "🏪 "+sn+" - দোকানের খাতা" : "🏪 দোকান রেজিস্ট্রেশন করুন";
+    if(my.textContent!==t) my.textContent=t;
+  }
+},500);
