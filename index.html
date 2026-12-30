@@ -1220,5 +1220,61 @@ document.addEventListener("click", async function (e) {
   }, true);
 })();
 </script>
+<script>
+// নম্বর দিয়ে খুঁজলেও দোকান আসবে
+(function () {
+  function digits(s) { return String(s || "").replace(/\D/g, "").slice(-11); }
+  function toast(text) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:150;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+    o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center">
+      <p style="font-size:18px">${esc(String(text))}</p>
+      <button onclick="this.closest('div').parentElement.remove()">ঠিক আছে</button></div>`;
+    document.body.appendChild(o);
+  }
+  window.addEventListener("click", async function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t !== "খুঁজুন") return;
+    e.stopPropagation();
+    e.preventDefault();
+    const ins = [...document.querySelectorAll("input")].filter(i => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    const q = ins.map(i => i.value.trim()).find(v => v) || "";
+    if (!q) return toast("নম্বর বা দোকানের নাম লিখুন");
+    toast("খুঁজছি, একটু অপেক্ষা করুন…");
+    try {
+      const { S, db } = await fire();
+      const snap = await S.getDocs(S.collection(db, "shops"));
+      const list = [];
+      snap.forEach(d => {
+        const s = d.data();
+        const qd = digits(q);
+        const matchNum = qd.length >= 11 &&
+          (digits(s.phone) === qd || digits(s.payNumber) === qd || digits(s.number) === qd);
+        const matchName = (s.name || "").toLowerCase().includes(q.toLowerCase());
+        if (matchNum || matchName) list.push(s);
+      });
+      const o = document.createElement("div");
+      o.style.cssText = "position:fixed;inset:0;z-index:151;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
+      o.innerHTML = `<h2>দোকান খোঁজা</h2>` +
+        (list.length ? list.map(s => {
+          const num = s.payNumber || s.phone || s.number || "";
+          const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+            encodeURIComponent((s.payType || "") + ": " + num);
+          return `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto">
+            <h2>${esc(s.name || "দোকান")}</h2><p><b>${esc(s.payType || "")}</b></p>
+            <img src="${qr}" style="width:240px;height:240px"><h3>${esc(num)}</h3>
+            <p>স্ক্যান করে টাকা পাঠান</p></div>`;
+        }).join("") : "<p>এই নম্বর বা নামে দোকান পাওয়া যায়নি।</p>") +
+        `<button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+      document.body.appendChild(o);
+    } catch (err) {
+      toast("খুঁজতে সমস্যা: " + (err.code || err.message || err));
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
