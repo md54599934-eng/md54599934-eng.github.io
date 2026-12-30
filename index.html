@@ -797,5 +797,110 @@ document.addEventListener("click", async function (e) {
   }, true);
 })();
 </script>
+<script>
+// অনলাইনে পাঠান, নাম দিয়ে খোঁজা, QR ছবি, ID লুকানো
+(function () {
+  const oldAlert = window.alert;
+  window.alert = function (text) {
+    if (window.__quiet) return;
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:120;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+    o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center">
+      <p style="font-size:18px">${esc(String(text))}</p><button id="aOk">ঠিক আছে</button></div>`;
+    document.body.appendChild(o);
+    o.querySelector("#aOk").onclick = () => o.remove();
+  };
+
+  function inputs() {
+    return [...document.querySelectorAll("input")].filter(i => i.offsetParent !== null);
+  }
+  function payInfo() {
+    const ins = inputs();
+    const numEl = ins.find(i => (i.placeholder || "").includes("নম্বর")) ||
+                  ins.find(i => /^01\d{9}$/.test(i.value.trim()));
+    const shopEl = ins.find(i => i !== numEl && i.value.trim());
+    return { num: numEl ? numEl.value.trim() : "",
+             shop: shopEl ? shopEl.value.trim() : (reg && reg.name) || "" };
+  }
+  let payType = localStorage.getItem("payType") || "bKash";
+
+  async function sendOnline() {
+    const { num, shop } = payInfo();
+    if (!num) return alert("আগে নম্বরটা দিন");
+    try {
+      const { S, db } = await fire();
+      const code = localStorage.getItem("kcode");
+      if (!code) return alert("আগে দোকান লগইন করুন");
+      await S.setDoc(S.doc(db, "shops", code), {
+        name: shop, phone: (reg && reg.phone) || num,
+        payType, payNumber: num, customers: data.customers || [],
+        updatedAt: Date.now()
+      }, { merge: true });
+      localStorage.setItem("payNumber", num);
+      localStorage.setItem("payType", payType);
+      alert("অনলাইনে পাঠানো হয়ে গেছে");
+    } catch (e) { alert("অনলাইনে পাঠানো যায়নি। " + (e.code || "")); }
+  }
+
+  // বাটন আর QR ছবি বসানো
+  setInterval(() => {
+    const btn = [...document.querySelectorAll("button")]
+      .find(b => b.textContent.trim() === "QR কোড বানান" && b.offsetParent !== null);
+    if (btn && !document.getElementById("sendOnline")) {
+      const b = document.createElement("button");
+      b.id = "sendOnline";
+      b.textContent = "অনলাইনে পাঠান";
+      b.onclick = sendOnline;
+      btn.after(b);
+    }
+    if (document.body.innerText.includes("আমার QR কোড") &&
+        !document.getElementById("myQrImg")) {
+      const num = localStorage.getItem("payNumber") || (reg && reg.phone) || "";
+      const head = [...document.querySelectorAll("h1,h2,h3,p,div")]
+        .find(el => el.textContent.trim() === "আমার QR কোড");
+      if (num && head) {
+        const img = document.createElement("img");
+        img.id = "myQrImg";
+        img.src = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+          encodeURIComponent(payType + ": " + num);
+        img.style.cssText = "width:260px;height:260px;display:block;margin:16px auto;background:#fff;padding:10px;border-radius:16px";
+        head.after(img);
+      }
+    }
+  }, 600);
+
+  // দোকানের নাম দিয়ে খোঁজা
+  document.addEventListener("click", async function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t.includes("বিকাশ")) payType = "bKash";
+    if (t.includes("নগদ")) payType = "Nagad";
+    if (t.includes("রকেট")) payType = "Rocket";
+    if (t.includes("মার্চেন্ট")) payType = "Merchant";
+    if (t !== "খুঁজুন") return;
+    const q = inputs().map(i => i.value.trim()).find(v => v) || "";
+    if (!q || /^01\d{9}$/.test(q)) return; // নম্বর হলে আগেরটাই খুঁজবে
+    window.__quiet = true;
+    setTimeout(() => window.__quiet = false, 3000);
+    try {
+      const { S, db } = await fire();
+      const snap = await S.getDocs(S.collection(db, "shops"));
+      const list = [];
+      snap.forEach(d => {
+        const s = d.data();
+        if ((s.name || "").toLowerCase().includes(q.toLowerCase())) list.push(s);
+      });
+      const o = document.createElement("div");
+      o.style.cssText = "position:fixed;inset:0;z-index:121;background:#06231c;color:#fff;padding:20px;overflow:auto";
+      o.innerHTML = `<h2>দোকান খোঁজা: ${esc(q)}</h2>` +
+        (list.length ? list.map(s =>
+          `<p><b>${esc(s.name || "")}</b><br>${esc(s.payType || "")} ${esc(s.payNumber || s.phone || "")}</p>`).join("")
+          : "<p>এই নামে কোনো দোকান পাওয়া যায়নি</p>") +
+        `<button class="ghost" id="snClose">বন্ধ করুন</button>`;
+      document.body.appendChild(o);
+      o.querySelector("#snClose").onclick = () => o.remove();
+    } catch (err) { window.__quiet = false; alert("খোঁজা যায়নি। " + (err.code || "")); }
+  }, true);
+})();
+</script>
 </body>
 </html>
