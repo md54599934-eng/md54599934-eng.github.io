@@ -1819,3 +1819,24 @@ setInterval(() => {
     if (n >= 6) clearInterval(t);
   }, 400);
 })();
+setInterval(function(){
+  var fam=document.getElementById("famTab");
+  var reg=document.getElementById("shopRegTop");
+  var mReg=document.getElementById("menuReg");
+  if(fam) fam.style.display="none";
+  if(reg) reg.style.display="";
+  if(mReg){
+    mReg.style.display="none";
+    if(!document.getElementById("menuFam")){
+      var b=document.createElement("button");
+      b.id="menuFam";
+      b.className=mReg.className;
+      b.textContent="👨‍👩‍👧 পরিবারের হিসাব";
+      b.onclick=function(){ if(fam) fam.click(); };
+      mReg.parentNode.insertBefore(b,mReg);
+    }
+  }
+  var sn=localStorage.getItem("shopName");
+  var h=document.querySelector("h1");
+  if(sn && h) h.textContent=sn;
+},500);
