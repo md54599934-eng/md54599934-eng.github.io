@@ -1349,5 +1349,36 @@ document.addEventListener("click", async function (e) {
   fixMenu();
 })();
 </script>
+<script>
+// বানান ঠিক করে মেনু লুকানো
+(function () {
+  function isVisible(el) {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function fixMenu() {
+    const onRegPage = [...document.querySelectorAll("h1, h2, h3, p, div, span, button")]
+      .some(el => isVisible(el) && /রেজি.্ট্রেশন|লগইন করুন/.test(el.textContent || ""));
+    [...document.querySelectorAll("button, a, div, span, img, svg")].forEach(el => {
+      const r = el.getBoundingClientRect();
+      const topRight = r.top >= 0 && r.top < 90 &&
+        r.right > innerWidth - 90 && r.width > 0 && r.width < 70 && r.height < 70;
+      if (!topRight) return;
+      if (onRegPage) {
+        el.dataset.hiddenByReg = "1";
+        el.style.visibility = "hidden";
+        el.style.pointerEvents = "none";
+      } else if (el.dataset.hiddenByReg) {
+        el.style.visibility = "";
+        el.style.pointerEvents = "";
+        delete el.dataset.hiddenByReg;
+      }
+    });
+  }
+  new MutationObserver(fixMenu).observe(document.body, { childList: true, subtree: true });
+  setInterval(fixMenu, 500);
+  fixMenu();
+})();
+</script>
 </body>
 </html>
