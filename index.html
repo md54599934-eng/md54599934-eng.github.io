@@ -1045,5 +1045,97 @@ document.addEventListener("click", async function (e) {
   }, 400);
 })();
 </script>
+<script>
+// শেষ ঠিক করা: নম্বর খোঁজা, দোকান খোঁজা, লাফানো বন্ধ
+(function () {
+  const prevAlert = window.alert;
+  window.alert = function (text) {
+    const s = String(text);
+    if (s.includes("কাস্টমার") || s.includes("আগে নম্বরটা দিন")) return;
+    prevAlert(text);
+  };
+  function visInputs() {
+    return [...document.querySelectorAll("input")].filter(i => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  function payInfo() {
+    const ins = visInputs();
+    const numEl = ins.find(i => /^01\d{9}$/.test(i.value.trim())) ||
+                  ins.find(i => (i.placeholder || "").includes("নম্বর"));
+    const shopEl = ins.find(i => i !== numEl && i.value.trim() && i.type !== "file");
+    return { num: numEl ? numEl.value.trim() : "",
+             shop: shopEl ? shopEl.value.trim() : (reg && reg.name) || "" };
+  }
+  let payType = localStorage.getItem("payType") || "bKash";
+
+  document.addEventListener("click", async function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t.includes("বিকাশ")) payType = "bKash";
+    if (t.includes("নগদ")) payType = "Nagad";
+    if (t.includes("রকেট")) payType = "Rocket";
+    if (t.includes("মার্চেন্ট")) payType = "Merchant";
+
+    if (t === "অনলাইনে পাঠান") {
+      const { num, shop } = payInfo();
+      if (!num) return prevAlert("নম্বরটা লিখুন");
+      try {
+        const { S, db } = await fire();
+        const code = localStorage.getItem("kcode");
+        if (!code) return prevAlert("আগে দোকান লগইন করুন");
+        await S.setDoc(S.doc(db, "shops", code), {
+          name: shop, phone: (reg && reg.phone) || num,
+          payType, payNumber: num, customers: data.customers || [],
+          updatedAt: Date.now()
+        }, { merge: true });
+        localStorage.setItem("payNumber", num);
+        localStorage.setItem("payType", payType);
+        localStorage.removeItem("qrDeleted");
+        prevAlert("অনলাইনে পাঠানো হয়ে গেছে");
+      } catch (err) { prevAlert("অনলাইনে পাঠানো যায়নি। " + (err.code || "")); }
+    }
+
+    if (t === "খুঁজুন") {
+      const q = visInputs().map(i => i.value.trim()).find(v => v) || "";
+      if (!q) return;
+      try {
+        const { S, db } = await fire();
+        const snap = await S.getDocs(S.collection(db, "shops"));
+        const list = [];
+        snap.forEach(d => {
+          const s = d.data();
+          if ((s.phone || "").trim() === q || (s.payNumber || "").trim() === q ||
+              (s.name || "").toLowerCase().includes(q.toLowerCase())) list.push(s);
+        });
+        document.querySelectorAll(".shopResult").forEach(x => x.remove());
+        const o = document.createElement("div");
+        o.className = "shopResult";
+        o.style.cssText = "position:fixed;inset:0;z-index:130;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
+        o.innerHTML = `<h2>দোকান খোঁজা</h2>` +
+          (list.length ? list.map(s => {
+            const num = s.payNumber || s.phone || "";
+            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+              encodeURIComponent((s.payType || "") + ": " + num);
+            return `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto">
+              <h2>${esc(s.name || "দোকান")}</h2><p><b>${esc(s.payType || "")}</b></p>
+              <img src="${qr}" style="width:240px;height:240px"><h3>${esc(num)}</h3>
+              <p>স্ক্যান করে টাকা পাঠান</p></div>`;
+          }).join("") : "<p>এই নম্বর বা নামে কোনো দোকান পাওয়া যায়নি। আগে অনলাইনে পাঠান করুন।</p>") +
+          `<button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+        document.body.appendChild(o);
+      } catch (err) { prevAlert("খোঁজা যায়নি। " + (err.code || "")); }
+    }
+  }, true);
+
+  // ডিলিটের পর লাফানো বন্ধ: ছবি একবার লুকালেই হবে
+  setInterval(() => {
+    if (localStorage.getItem("qrDeleted") !== "1") return;
+    document.querySelectorAll("img").forEach(img => {
+      if (img.style.display !== "none") img.style.display = "none";
+    });
+  }, 800);
+})();
+</script>
 </body>
 </html>
