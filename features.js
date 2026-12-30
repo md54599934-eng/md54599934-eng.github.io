@@ -1863,3 +1863,28 @@ setInterval(function(){
     }
   });
 },300);
+(function(){
+  var reg=document.getElementById("shopRegTop");
+  if(reg) reg.id="shopRegOld";
+  setInterval(function(){
+    var old=document.getElementById("shopRegOld");
+    if(old) old.style.setProperty("display","none","important");
+    document.querySelectorAll("button").forEach(function(b){
+      if(b.textContent.trim()==="পরিবার")
+        b.style.setProperty("display","none","important");
+    });
+    if(!document.getElementById("myRegBtn")){
+      var h=document.querySelector("h1");
+      if(h){
+        var btn=document.createElement("button");
+        btn.id="myRegBtn";
+        btn.style.cssText="display:block;width:92%;margin:12px auto;padding:16px;font-size:20px;font-weight:bold;background:#f59e0b;color:#fff;border:none;border-radius:14px;";
+        btn.onclick=function(){ if(old) old.click(); };
+        h.parentNode.insertBefore(btn,h.nextSibling);
+      }
+    }
+    var my=document.getElementById("myRegBtn");
+    var sn=localStorage.getItem("shopName");
+    if(my) my.textContent=sn ? "🏪 "+sn : "🏪 দোকান রেজিস্ট্রেশন করুন";
+  },500);
+})();
