@@ -512,6 +512,8 @@ draw();
     if (a === "about") sheet("অ্যাপ সম্পর্কে").innerHTML =
       "<p>স্মার্ট টালি খাতা</p><p>দোকানের বাকি হিসাব, কাস্টমারের অনলাইন হিসাব, WhatsApp মেসেজ আর QR পেমেন্টের অ্যাপ।</p>";
   });
+Object.assign(window, { data, esc, save, $, enter, fire, setJ, goKhata });
+Object.defineProperty(window, "reg", { get: () => reg, set: v => reg = v });
 })();
 </script>
 <script>
