@@ -1137,5 +1137,88 @@ document.addEventListener("click", async function (e) {
   }, 800);
 })();
 </script>
+<script>
+// QR বানানো ও দোকান খোঁজা নতুন করে
+(function () {
+  function toast(text) {
+    const o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:140;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+    o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;width:100%;max-width:340px;text-align:center">
+      <p style="font-size:18px">${esc(String(text))}</p>
+      <button onclick="this.closest('div').parentElement.remove()">ঠিক আছে</button></div>`;
+    document.body.appendChild(o);
+  }
+  function visInputs() {
+    return [...document.querySelectorAll("input")].filter(i => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  let payType = localStorage.getItem("payType") || "bKash";
+
+  document.addEventListener("click", async function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t.includes("বিকাশ")) payType = "bKash";
+    if (t.includes("নগদ")) payType = "Nagad";
+    if (t.includes("রকেট")) payType = "Rocket";
+    if (t.includes("মার্চেন্ট")) payType = "Merchant";
+
+    if (t === "QR কোড বানান") {
+      const ins = visInputs();
+      const numEl = ins.find(i => /^01\d{9}$/.test(i.value.trim()));
+      const shopEl = ins.find(i => i !== numEl && i.value.trim() && i.type !== "file");
+      const num = numEl ? numEl.value.trim() : "";
+      if (!num) return toast("নম্বরটা ঠিক করে লিখুন, ১১ সংখ্যা");
+      localStorage.setItem("payNumber", num);
+      localStorage.setItem("payType", payType);
+      localStorage.removeItem("qrDeleted");
+      const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+        encodeURIComponent(payType + ": " + num);
+      const o = document.createElement("div");
+      o.style.cssText = "position:fixed;inset:0;z-index:141;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
+      o.innerHTML = `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:20px auto">
+          <h2>${esc(shopEl ? shopEl.value.trim() : "আমার দোকান")}</h2>
+          <p><b>${esc(payType)}</b></p>
+          <img src="${qr}" style="width:260px;height:260px">
+          <h3>${esc(num)}</h3><p>স্ক্যান করে টাকা পাঠান</p></div>
+        <button onclick="window.open('${qr}','_blank')">QR ডাউনলোড করুন</button>
+        <button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+      document.body.appendChild(o);
+    }
+
+    if (t === "খুঁজুন") {
+      const q = visInputs().map(i => i.value.trim()).find(v => v) || "";
+      if (!q) return toast("নম্বর বা দোকানের নাম লিখুন");
+      toast("খুঁজছি, একটু অপেক্ষা করুন…");
+      try {
+        const { S, db } = await fire();
+        const snap = await S.getDocs(S.collection(db, "shops"));
+        const list = [];
+        snap.forEach(d => {
+          const s = d.data();
+          if ((s.phone || "").trim() === q || (s.payNumber || "").trim() === q ||
+              (s.name || "").toLowerCase().includes(q.toLowerCase())) list.push(s);
+        });
+        const o = document.createElement("div");
+        o.style.cssText = "position:fixed;inset:0;z-index:142;background:#06231c;color:#fff;padding:20px;overflow:auto;text-align:center";
+        o.innerHTML = `<h2>দোকান খোঁজা</h2>` +
+          (list.length ? list.map(s => {
+            const num = s.payNumber || s.phone || "";
+            const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+              encodeURIComponent((s.payType || "") + ": " + num);
+            return `<div style="background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto">
+              <h2>${esc(s.name || "দোকান")}</h2><p><b>${esc(s.payType || "")}</b></p>
+              <img src="${qr}" style="width:240px;height:240px"><h3>${esc(num)}</h3>
+              <p>স্ক্যান করে টাকা পাঠান</p></div>`;
+          }).join("") : "<p>এই নম্বর বা নামে দোকান পাওয়া যায়নি। আগে QR পেজ থেকে অনলাইনে পাঠান করুন।</p>") +
+          `<button class="ghost" onclick="this.parentElement.remove()">বন্ধ করুন</button>`;
+        document.body.appendChild(o);
+      } catch (err) {
+        toast("খুঁজতে সমস্যা: " + (err.code || err.message || err));
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
