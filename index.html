@@ -1585,5 +1585,31 @@ document.addEventListener("click", async function (e) {
   hideMail();
 })();
 </script>
+<script>
+// ইমেইল শক্ত করে লুকানো
+(function () {
+  function hideMail() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    while (walker.nextNode()) {
+      if (/@gmail\.com|@yahoo\.com|@outlook\.com/.test(walker.currentNode.textContent)) {
+        hits.push(walker.currentNode.parentElement);
+      }
+    }
+    hits.forEach(el => {
+      let target = el;
+      while (target.parentElement &&
+             (target.parentElement.textContent || "").trim().length < 60 &&
+             target.parentElement !== document.body) {
+        target = target.parentElement;
+      }
+      target.style.setProperty("display", "none", "important");
+    });
+  }
+  new MutationObserver(hideMail).observe(document.body, { childList: true, subtree: true });
+  setInterval(hideMail, 500);
+  hideMail();
+})();
+</script>
 </body>
 </html>
