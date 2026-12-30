@@ -761,5 +761,41 @@ document.addEventListener("click", async function (e) {
   e.target.textContent = "খুঁজুন";
 }, true);
 </script>
+<script>
+// QR বানালেই ইন্টারনেটে আপডেট
+(function () {
+  let payType = "Nagad";
+  document.addEventListener("click", async function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t.includes("বিকাশ")) payType = "bKash";
+    if (t.includes("নগদ")) payType = "Nagad";
+    if (t.includes("রকেট")) payType = "Rocket";
+    if (t.includes("মার্চেন্ট")) payType = "Merchant";
+    if (t !== "QR কোড বানান" && t !== "সেভ করুন") return;
+    const inputs = [...document.querySelectorAll("input")].filter(i => i.offsetParent !== null);
+    const numEl = inputs.find(i => (i.placeholder || "").includes("নম্বর")) ||
+                  inputs.find(i => /^01\d{9}$/.test(i.value.trim()));
+    const shopEl = inputs.find(i => i !== numEl && i.value.trim());
+    const num = numEl ? numEl.value.trim() : "";
+    if (!num) return;
+    try {
+      const { S, db } = await fire();
+      const code = localStorage.getItem("kcode");
+      if (!code) return;
+      await S.setDoc(S.doc(db, "shops", code), {
+        name: shopEl ? shopEl.value.trim() : (reg && reg.name) || "",
+        phone: (reg && reg.phone) || num,
+        payType, payNumber: num,
+        customers: data.customers || [],
+        updatedAt: Date.now()
+      }, { merge: true });
+      localStorage.setItem("payNumber", num);
+      localStorage.setItem("payType", payType);
+    } catch (err) {
+      alert("ইন্টারনেটে আপডেট হয়নি, আবার চেষ্টা করুন। " + (err.code || ""));
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
