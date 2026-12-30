@@ -1840,3 +1840,15 @@ setInterval(function(){
   var h=document.querySelector("h1");
   if(sn && h) h.textContent=sn;
 },500);
+setInterval(function(){
+  var fam=document.getElementById("famTab");
+  var reg=document.getElementById("shopRegTop");
+  var shop=document.getElementById("shopTab");
+  if(fam) fam.style.setProperty("display","none","important");
+  if(reg){
+    reg.style.setProperty("display","block","important");
+    if(shop && reg.previousElementSibling!==shop){
+      shop.parentNode.insertBefore(reg,shop.nextSibling);
+    }
+  }
+},300);
