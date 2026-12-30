@@ -90,3 +90,38 @@
 
   draw();
 })();
+// ধাপ ২: মোট বাকি, কাস্টমার অনলাইন, WhatsApp
+(function () {
+  const style = document.createElement("style");
+  style.textContent = `
+    .due-card{text-align:center}
+    .due-card .big{font-size:34px}
+    .online-dot{color:#5fd3a5;font-weight:bold;margin:10px 0}
+    .wa-btn{background:#25d366;color:#062015}
+  `;
+  document.head.appendChild(style);
+
+  const total = document.getElementById("shopTotal");
+  if (!total || document.getElementById("step2Box")) return;
+
+  const card = total.closest(".card");
+  if (card) card.classList.add("due-card");
+
+  const box = document.createElement("div");
+  box.id = "step2Box";
+  box.innerHTML = `
+    <div class="online-dot">● কাস্টমার অনলাইন</div>
+    <button class="wa-btn" id="waShop" type="button">WhatsApp-এ দোকানের লিংক পাঠান</button>
+  `;
+  card.after(box);
+
+  document.getElementById("waShop").onclick = () => {
+    let reg = {};
+    try { reg = JSON.parse(localStorage.getItem("shopReg") || "{}"); } catch (e) {}
+    const name = reg.name || "আমার দোকান";
+    const msg = encodeURIComponent(
+      "আসসালামু আলাইকুম, " + name + " এর স্মার্ট টালি খাতা: " + location.href
+    );
+    window.open("https://wa.me/?text=" + msg, "_blank");
+  };
+})();
