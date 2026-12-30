@@ -1276,5 +1276,55 @@ document.addEventListener("click", async function (e) {
   }, true);
 })();
 </script>
+<script>
+// আমার QR পেজে নাম ও নম্বর দেখানো
+(function () {
+  function visInputs() {
+    return [...document.querySelectorAll("input")].filter(i => {
+      const r = i.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  // QR বানানো বা অনলাইনে পাঠানোর সময় নামটা মনে রাখা
+  document.addEventListener("click", function (e) {
+    const t = (e.target.textContent || "").trim();
+    if (t === "QR কোড বানান" || t === "অনলাইনে পাঠান") {
+      const ins = visInputs();
+      const numEl = ins.find(i => /^01\d{9}$/.test(i.value.trim()));
+      const shopEl = ins.find(i => i !== numEl && i.value.trim() && i.type !== "file");
+      if (shopEl) localStorage.setItem("shopName", shopEl.value.trim());
+      if (numEl) localStorage.setItem("payNumber", numEl.value.trim());
+    }
+  }, true);
+
+  function fixMyQr() {
+    const els = [...document.querySelectorAll("p, div, span")];
+    const bad = els.find(el =>
+      el.children.length === 0 &&
+      (el.textContent || "").includes("এখনো QR বানানো হয়নি"));
+    if (!bad) return;
+    const num = localStorage.getItem("payNumber") || "";
+    if (!num) return;
+    const name = localStorage.getItem("shopName") || "আমার দোকান";
+    const type = localStorage.getItem("payType") || "bKash";
+    const qr = "https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=" +
+      encodeURIComponent(type + ": " + num);
+    const card = document.createElement("div");
+    card.style.cssText = "background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto;text-align:center";
+    card.innerHTML = `<h2>${esc(name)}</h2><p><b>${esc(type)}</b></p>
+      <img src="${qr}" style="width:240px;height:240px">
+      <h3>${esc(num)}</h3><p>স্ক্যান করে টাকা পাঠান</p>`;
+    // পুরনো QR ছবিটা লুকিয়ে কার্ডটা বসানো
+    const oldImg = [...document.querySelectorAll("img")].find(im => {
+      const r = im.getBoundingClientRect();
+      return r.width > 100 && r.top > 0 && r.top < innerHeight;
+    });
+    if (oldImg) oldImg.style.display = "none";
+    bad.replaceWith(card);
+  }
+  new MutationObserver(fixMyQr).observe(document.body, { childList: true, subtree: true });
+  fixMyQr();
+})();
+</script>
 </body>
 </html>
