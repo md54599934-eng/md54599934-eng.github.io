@@ -1704,5 +1704,20 @@ new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
 hide();
 })();
 </script>
+<script>
+// তাগাদা মেসেজ SMS এ পাঠানো
+document.addEventListener("click",function(e){
+if(e.target.id!=="mTag")return;
+e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+const box=e.target.closest("div");
+const name=box.querySelector("h3").textContent;
+const c=data.customers.find(x=>x.name===name);
+let due=0;(c?.entries||[]).forEach(x=>due+=x.type==="due"?x.amt:-x.amt);
+let phone=c?.phone||"";
+if(phone.startsWith("0"))phone="+88"+phone;
+const text=`আসসালামু আলাইকুম ${name}, আপনার দোকানে বাকি আছে ৳${due}। টাকাটা পরিশোধ করলে ভালো হয়। ধন্যবাদ।`;
+window.location.href="sms:"+phone+"?body="+encodeURIComponent(text);
+},true);
+</script>
 </body>
 </html>
