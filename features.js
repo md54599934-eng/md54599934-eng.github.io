@@ -116,3 +116,267 @@
   new MutationObserver(addButtons).observe(document.getElementById("custList"), { childList: true, subtree: true });
   addButtons();
 })();
+/* রেজিস্ট্রেশন ও লগইন। index.html-এর <head>-এ বসাতে হবে */
+(function () {
+  var box, fb;
+  var el = function (id) { return document.getElementById(id); };
+  var norm = function (s) { return s.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase(); };
+  var coll = function (t) { return t === 'shop' ? 'shops' : 'customers'; };
+  var nameRef = function (p) { return fb.S.doc(fb.db, 'names', 'n_' + encodeURIComponent(norm(p.type + ':' + (p.shop || p.name)))); };
+  var b64 = function (b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))); };
+  var rand = function () { return crypto.getRandomValues(new Uint8Array(32)); };
+  var errors = {
+    'auth/email-already-in-use': 'এই মেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।',
+    'auth/invalid-email': 'সঠিক মেইল দিন।',
+    'auth/invalid-credential': 'মেইল বা পাসওয়ার্ড ভুল।',
+    'auth/network-request-failed': 'ইন্টারনেট সংযোগ দেখুন।'
+  };
+  var phoneNo = function (v) {
+    var n = String(v || '').replace(/[০-৯]/g, function (c) { return '০১২৩৪৫৬৭৮৯'.indexOf(c); }).replace(/[\s\-+()]/g, '');
+    if (n.length === 13 && n.indexOf('880') === 0) n = n.slice(2);
+    if (n.length === 11 && n.indexOf('230') === 0) n = n.slice(3);
+    return /^\d{8,15}$/.test(n) ? n : '';
+  };
+  var phoneRef = function (p) { return fb.S.doc(fb.db, 'names', 'p_' + p.phone); };
+  function taken(p) {
+    return fb.S.getDoc(nameRef(p)).then(function (n) {
+      if (n.exists()) return 'এই নামে আগেই রেজিস্ট্রেশন করা আছে।';
+      return fb.S.getDoc(phoneRef(p)).then(function (d) { return d.exists() ? 'এই ফোন নম্বরে আগেই অ্যাকাউন্ট আছে।' : ''; });
+    });
+  }
+  function msg(t) { var m = el('tk-msg'); if (m) m.textContent = t; }
+  function fail(e) { msg(errors[e.code] || 'হয়নি: ' + (e.code || e.message)); }
+  function close() { if (box) box.remove(); box = null; }
+  function screen(title, html) {
+    close();
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;z-index:200;background:#06231c;color:#fff;padding:20px;overflow:auto';
+    box.innerHTML = '<h2>' + title + '</h2>' + html + '<p id="tk-msg"></p><button class="ghost" id="tk-back">ফিরে যান</button>';
+    document.body.appendChild(box);
+    el('tk-back').onclick = close;
+  }
+  function act(id, work) {
+    var b = el(id);
+    b.onclick = function () {
+      b.disabled = true; msg('অপেক্ষা করুন…');
+      fire().then(function (x) { fb = x; return work(); }).catch(fail).then(function () { b.disabled = false; });
+    };
+  }
+  var input = function (id, ph, type) { return '<input id="' + id + '" type="' + (type || 'text') + '" placeholder="' + ph + '">'; };
+  var val = function (id) { return el(id).value.trim(); };
+
+  /* এই ফোনে অন্য দোকানের হিসাব থাকলে মিশে যাওয়া আটকায় */
+  function otherShop(mail) {
+    return data.customers.length && reg && reg.email && reg.email.toLowerCase() !== mail.toLowerCase();
+  }
+
+  function register(type) {
+    var shop = type === 'shop';
+    screen(shop ? 'দোকান রেজিস্ট্রেশন' : 'কাস্টমার রেজিস্ট্রেশন',
+      input('tk-name', shop ? 'দোকানের নাম' : 'আপনার নাম') + (shop ? input('tk-owner', 'মালিকের নাম') : '') +
+      input('tk-phone', 'মোবাইল নম্বর', 'tel') + input('tk-mail', 'মেইল', 'email') +
+      input('tk-pass', 'পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)', 'password') +
+      (shop ? input('tk-pin', '৪ সংখ্যার PIN (স্টাফ ভিউ থেকে ফিরতে লাগে)', 'password') : '') +
+      '<label>' + (shop ? 'দোকানের ছবি' : 'আপনার ছবি') + ' (ইচ্ছা হলে)<input id="tk-photo" type="file" accept="image/*"></label>' +
+      '<img id="tk-view" alt="" style="display:none;width:110px;height:110px;border-radius:50%">' +
+      '<button id="tk-go">রেজিস্ট্রেশন করুন</button>');
+    var photo = '';
+    el('tk-photo').onchange = function () {
+      var f = this.files[0];
+      if (!f) return;
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'), side = Math.min(img.width, img.height);
+        c.width = c.height = 300;
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 300, 300);
+        photo = c.toDataURL('image/jpeg', 0.7);
+        el('tk-view').src = photo;
+        el('tk-view').style.display = 'block';
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = function () { msg('ছবিটা খোলা যায়নি। অন্য ছবি দিন।'); };
+      img.src = URL.createObjectURL(f);
+    };
+    act('tk-go', function () {
+      var p = { type: type, phone: phoneNo(val('tk-phone')) }, mail = val('tk-mail'), pass = el('tk-pass').value;
+      p[shop ? 'shop' : 'name'] = val('tk-name');
+      if (photo) p.photo = photo;
+      if (shop) { p.owner = val('tk-owner'); p.pin = val('tk-pin'); }
+      if (!val('tk-name') || !p.phone || !mail || pass.length < 6 || (shop && (!p.owner || !/^\d{4}$/.test(p.pin))))
+        return msg(p.phone ? 'সব ঘর ঠিকভাবে পূরণ করুন।' : 'সঠিক ফোন নম্বর দিতেই হবে।');
+      if (shop && otherShop(mail)) return msg('এই ফোনে অন্য দোকানের হিসাব আছে। সেই দোকানে লগইন করুন।');
+      return taken(p).then(function (why) {
+        if (why) return msg(why);
+        return fb.F.createUserWithEmailAndPassword(fb.auth, mail, pass).then(function (r) {
+          localStorage.setItem('tk_pending_' + r.user.uid, JSON.stringify(p));
+          return fb.F.sendEmailVerification(r.user).catch(function () {}).then(finish);
+        });
+      });
+    });
+  }
+
+  function finish() {
+    var u = fb.auth.currentUser;
+    var get = function (t) { return fb.S.getDoc(fb.S.doc(fb.db, coll(t), u.uid)).then(function (d) { return d.exists() && Object.assign({ type: t }, d.data()); }); };
+    return get('shop').then(function (a) { return a || get('customer'); }).then(function (found) {
+      if (found) return welcome(found);
+      var p = JSON.parse(localStorage.getItem('tk_pending_' + u.uid) || 'null');
+      if (!p) return welcome({ type: 'shop', shop: (reg && reg.name) || localStorage.getItem('shopName') || 'আমার দোকান',
+        owner: reg && reg.owner, phone: reg && reg.phone });
+      return u.reload().then(function () {
+        if (!u.emailVerified) return waitForMail();
+        return u.getIdToken(true).then(function () { return save_(u, p); });
+      });
+    });
+  }
+
+  /* লিঙ্কে চাপ দেওয়া হলে অ্যাপ নিজেই বুঝে খাতা খোলে */
+  function waitForMail() {
+    screen('মেইল যাচাই হচ্ছে', '<p>মেইলে পাঠানো লিঙ্কে চাপ দিয়ে এখানে ফিরে আসুন (Spam ফোল্ডারও দেখুন)। বাকিটা নিজে থেকেই হবে।</p>' +
+      '<button id="tk-again">লিঙ্ক আবার পাঠান</button>');
+    var mine = box, u = fb.auth.currentUser;
+    act('tk-again', function () { return fb.F.sendEmailVerification(u).then(function () { msg('পাঠানো হয়েছে।'); }); });
+    (function check() {
+      setTimeout(function () {
+        if (box !== mine) return;
+        u.reload().then(function () {
+          if (box !== mine) return;
+          if (!u.emailVerified) return check();
+          msg('যাচাই হয়েছে, খাতা খুলছে…');
+          return finish().catch(fail);
+        }).catch(check);
+      }, 3000);
+    })();
+  }
+
+  function save_(u, p) {
+    return taken(p).then(function (why) {
+      if (why) return change(u, p, why);
+      var ref = nameRef(p);
+      var d = Object.assign({ email: u.email, key: ref.id }, p);
+      delete d.type; delete d.pin;
+      var batch = fb.S.writeBatch(fb.db);
+      batch.set(ref, { uid: u.uid });
+      batch.set(phoneRef(p), { uid: u.uid });
+      batch.set(fb.S.doc(fb.db, coll(p.type), u.uid), d);
+      return batch.commit().then(function () { return welcome(Object.assign(d, { type: p.type, pin: p.pin })); });
+    });
+  }
+
+  /* যাচাইয়ের মাঝে নাম বা নম্বর অন্য কেউ নিলে বদলানোর সুযোগ */
+  function change(u, p, why) {
+    var key = p.type === 'shop' ? 'shop' : 'name';
+    screen('তথ্য বদলান', input('tk-name', 'নাম') + input('tk-phone', 'মোবাইল নম্বর', 'tel') + '<button id="tk-go">সম্পূর্ণ করুন</button>');
+    el('tk-name').value = p[key]; el('tk-phone').value = p.phone; msg(why);
+    act('tk-go', function () {
+      if (!val('tk-name') || !phoneNo(val('tk-phone'))) return msg('নাম ও সঠিক ফোন নম্বর দিন।');
+      p[key] = val('tk-name'); p.phone = phoneNo(val('tk-phone'));
+      localStorage.setItem('tk_pending_' + u.uid, JSON.stringify(p));
+      return save_(u, p);
+    });
+  }
+
+  function welcome(d) {
+    var u = fb.auth.currentUser;
+    if (d.type === 'shop') {
+      if (otherShop(u.email)) return msg('এই ফোনে অন্য দোকানের হিসাব আছে।');
+      var old = reg && reg.email && reg.email.toLowerCase() === u.email ? reg : {};
+      reg = Object.assign({ holidays: [] }, old, { name: d.shop, owner: d.owner || '', phone: d.phone || d.mobile || '',
+        email: u.email, pass: 'session', pin: d.pin || old.pin, verified: true });
+      setJ('shopReg', reg);
+      localStorage.setItem('shopName', reg.name);
+      if (d.photo) localStorage.setItem('shopPhoto', d.photo);
+      localStorage.setItem('kcode', u.uid);
+    }
+    var go = function () {
+      close();
+      if (d.type === 'shop') return enter();
+      screen('স্বাগতম', '<p>কাস্টমার অ্যাকাউন্টে লগইন হয়েছে। নিজের বাকি দেখার ব্যবস্থা এখনও যোগ হয়নি।</p>');
+    };
+    if (d.type !== 'shop' || localStorage.getItem('fpId') || !window.PublicKeyCredential) return go();
+    screen('ফিঙ্গারপ্রিন্ট চালু করবেন?', '<button id="tk-on">👆 চালু করুন</button><button id="tk-skip">পরে</button>');
+    el('tk-skip').onclick = go;
+    el('tk-on').onclick = function () {
+      navigator.credentials.create({ publicKey: {
+        challenge: rand(), rp: { name: 'স্মার্ট টালি খাতা' },
+        user: { id: new TextEncoder().encode(u.uid), name: u.email, displayName: d.shop },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+      } }).then(function (c) { localStorage.setItem('fpId', b64(c.rawId)); go(); })
+        .catch(function () { msg('চালু হয়নি। আবার চেষ্টা করুন বা ফিরে যান।'); });
+    };
+  }
+
+  function login() {
+    screen('লগইন', input('tk-id', 'জিমেইল বা ফোন নম্বর', 'email') + input('tk-pass', 'পাসওয়ার্ড', 'password') +
+      '<button id="tk-go">প্রবেশ করুন</button><button id="tk-fp">👆 ফিঙ্গারপ্রিন্ট দিন</button>');
+    fire().then(function (x) { fb = x; }).catch(fail);
+    act('tk-go', function () {
+      var id = val('tk-id'), pass = el('tk-pass').value;
+      if (id.indexOf('@') < 0) {
+        if (!reg || !phoneNo(id) || phoneNo(reg.phone) !== phoneNo(id)) return msg('এই ফোনে নম্বরটি সেভ নেই। মেইল দিয়ে লগইন করুন।');
+        id = reg.email;
+      }
+      if (!pass) return msg('পাসওয়ার্ড দিন।');
+      return fb.F.signInWithEmailAndPassword(fb.auth, id, pass).then(finish);
+    });
+    el('tk-fp').onclick = function () {
+      var cred = localStorage.getItem('fpId');
+      if (!cred || !reg || !reg.name) return msg('আগে পাসওয়ার্ড দিয়ে লগইন করে সেটিংস থেকে ফিঙ্গারপ্রিন্ট চালু করুন।');
+      navigator.credentials.get({ publicKey: {
+        challenge: rand(), userVerification: 'required',
+        allowCredentials: [{ type: 'public-key', id: Uint8Array.from(atob(cred), function (c) { return c.charCodeAt(0); }) }]
+      } }).then(function () { close(); enter(); }, function () { msg('ফিঙ্গারপ্রিন্ট মেলেনি।'); });
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (el('gLogin')) el('gLogin').textContent = '🔑 লগইন';
+  });
+
+  /* <head>-এ থাকায় এটি পুরোনো সব বাটন-কোডের আগে চলে */
+  window.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#gShop,#gCust,#gLogin');
+    if (!b) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (b.id === 'gLogin') login(); else register(b.id === 'gShop' ? 'shop' : 'customer');
+  }, true);
+})();
+
+document.addEventListener('DOMContentLoaded', function () {
+/* পুরনো (২ মাসের বেশি) পুরো শোধ হওয়া হিসাব মোছার বাটন */
+(function () {
+  function clearOld(id) {
+    const c = data.customers.find(x => x.id === id);
+    if (!c) return;
+    const limit = new Date();
+    limit.setMonth(limit.getMonth() - 2);
+    const list = (c.entries || []).slice().sort((a, b) => a.t - b.t);
+    // পুরনো অংশের যেখানে বাকি শূন্য হয়েছে, সে পর্যন্তই মোছা যাবে
+    let balance = 0, cut = 0;
+    list.forEach((x, i) => {
+      balance += Math.round(x.amt * 100) * (x.type === "due" ? 1 : -1);
+      if (balance === 0 && x.t < limit.getTime()) cut = i + 1;
+    });
+    if (!cut) return alert("মোছার মতো ২ মাসের পুরনো, পুরো শোধ হওয়া হিসাব নেই।");
+    if (!confirm(c.name + ": " + cut + "টি পুরনো হিসাব মুছবেন? আর ফেরত আনা যাবে না।")) return;
+    c.entries = list.slice(cut);
+    save();
+  }
+
+  function addButtons() {
+    document.querySelectorAll('#custList button[onclick^="wa("]').forEach(w => {
+      if (w.nextElementSibling && w.nextElementSibling.classList.contains("clearOld")) return;
+      const id = w.getAttribute("onclick").split("'")[1];
+      const b = document.createElement("button");
+      b.className = "danger clearOld";
+      b.textContent = "পুরনো হিসাব মুছুন";
+      b.onclick = () => clearOld(id);
+      w.after(b);
+    });
+  }
+  new MutationObserver(addButtons).observe(document.getElementById("custList"), { childList: true, subtree: true });
+  addButtons();
+})();
+});
