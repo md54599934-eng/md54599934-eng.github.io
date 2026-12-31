@@ -805,3 +805,32 @@ showAbout();
 new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
 addBtn();
 })();
+// বন্ধুকে শেয়ার: ৩ ডট মেনুর ভিতরে
+(function(){
+const APP_LINK="https://md54599934-eng.github.io/";
+async function shareApp(){
+const data={title:"স্মার্ট টালি খাতা",text:"স্মার্ট টালি খাতা অ্যাপটা ব্যবহার করে দেখো, দোকানের বাকি-জমার হিসাব রাখা যায়।\n"+APP_LINK,url:APP_LINK};
+if(navigator.share){
+try{await navigator.share(data);}catch(e){}
+}else{
+try{await navigator.clipboard.writeText(data.text);alert("লিংক কপি হইছে, বন্ধুকে পাঠিয়ে দাও।");}
+catch(e){window.open("https://wa.me/?text="+encodeURIComponent(data.text),"_blank");}
+}
+}
+function addShare(){
+document.querySelectorAll("button,a,div,li").forEach(el=>{
+if(el.children.length>0)return;
+if(el.textContent.trim()!=="অ্যাপ সম্পর্কে"&&el.textContent.trim()!=="ℹ️ অ্যাপ সম্পর্কে")return;
+const parent=el.parentElement;
+if(!parent||parent.querySelector("#shareFriend"))return;
+const btn=el.cloneNode(false);
+btn.id="shareFriend";
+btn.textContent="👥 বন্ধুকে শেয়ার করুন";
+btn.style.cursor="pointer";
+btn.onclick=function(e){e.preventDefault();e.stopPropagation();shareApp();};
+el.after(btn);
+});
+}
+new MutationObserver(addShare).observe(document.body,{childList:true,subtree:true});
+addShare();
+})();
