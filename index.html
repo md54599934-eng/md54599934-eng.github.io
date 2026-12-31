@@ -1616,5 +1616,33 @@ document.addEventListener("click", async function (e) {
 </script>
 <script src="delete.js"></script>
 <script src="features.js"></script>
+<script>
+// সেটিংসে লাক্সারি থিম
+(function(){
+const themes=[
+["💚 এমারল্ড গোল্ড","#06231c","#0b3529","#5ee0b8","#06231c","#12493a"],
+["👑 রয়্যাল পার্পল","#1a0533","#2d0a52","#d4af37","#1a0533","#3d1470"],
+["🖤 মিডনাইট গোল্ড","#0a0a0a","#1c1c1c","#d4af37","#0a0a0a","#2a2a2a"],
+["❤️ রুবি লাক্সারি","#2b0510","#470a1e","#ffb3c1","#2b0510","#5c0f28"],
+["💙 স্যাফায়ার ব্লু","#041a33","#0a2d52","#7cc4ff","#041a33","#123d6b"],
+["🤍 পার্ল হোয়াইট","#f5f0e6","#ffffff","#b8860b","#ffffff","#e8dcc3"]
+];
+const st=document.createElement("style");document.head.appendChild(st);
+function apply(i){
+const t=themes[i];localStorage.setItem("appTheme",i);
+st.textContent=`body,#gate{background:${t[1]}!important;color:${i==5?"#222":"#fff"}!important}
+.card{background:${t[2]}!important}
+button{background:${t[3]}!important;color:${t[4]}!important}
+.ghost{background:${t[5]}!important;color:${i==5?"#222":"#fff"}!important}
+.danger{background:#ff8a8a!important;color:#400!important}`;
+}
+apply(+localStorage.getItem("appTheme")||0);
+const box=document.createElement("div");box.className="card";
+box.innerHTML="<h2>🎨 থিম বদলান</h2>"+themes.map((t,i)=>
+`<button class="ghost" data-theme="${i}">${t[0]}</button>`).join("");
+document.getElementById("p-set").appendChild(box);
+box.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>apply(+b.dataset.theme));
+})();
+</script>
 </body>
 </html>
