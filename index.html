@@ -1644,5 +1644,50 @@ document.getElementById("p-set").appendChild(box);
 box.querySelectorAll("[data-theme]").forEach(b=>b.onclick=()=>apply(+b.dataset.theme));
 })();
 </script>
+<script>
+// কাস্টমারের থ্রি ডট মেনু: WhatsApp, তাগাদা, হিসাব মোছা
+(function(){
+function menu(card,waBtn){
+const name=card.querySelector("h3")?.textContent||"";
+const phone=(card.textContent.match(/01\d{9}/)||[""])[0];
+const c=data.customers.find(x=>x.name===name);
+let due=0;(c?.entries||[]).forEach(x=>due+=x.type==="due"?x.amt:-x.amt);
+const o=document.createElement("div");
+o.style.cssText="position:fixed;inset:0;z-index:200;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px";
+o.innerHTML=`<div style="background:#fff;color:#111;border-radius:16px;padding:16px;width:100%;max-width:340px">
+<h3>${name}</h3>
+<button id="mWa">💬 WhatsApp এ হিসাব পাঠান</button>
+<button id="mTag">🔔 তাগাদা মেসেজ পাঠান</button>
+<button id="mDel" style="background:#ff8a8a">🗑️ পুরনো হিসাব মুছুন</button>
+<button class="ghost" id="mClose">বন্ধ করুন</button></div>`;
+document.body.appendChild(o);
+o.querySelector("#mClose").onclick=()=>o.remove();
+o.querySelector("#mWa").onclick=()=>{o.remove();waBtn.click();};
+o.querySelector("#mTag").onclick=()=>{
+let p=phone;if(p.startsWith("0"))p="88"+p;
+const text=`আসসালামু আলাইকুম ${name}, আপনার দোকানে বাকি আছে ৳${due}। টাকাটা পরিশোধ করলে ভালো হয়। ধন্যবাদ।`;
+window.open("https://wa.me/"+p+"?text="+encodeURIComponent(text),"_blank");o.remove();};
+o.querySelector("#mDel").onclick=()=>{
+if(!confirm(name+"-এর পুরনো হিসাব মুছে যাবে। ঠিক আছে?"))return;
+if(c){c.entries=[];save();}
+o.remove();};
+}
+function fix(){
+document.querySelectorAll("#custList .card").forEach(card=>{
+if(card.dataset.dot)return;
+const waBtn=[...card.querySelectorAll("button")]
+.find(b=>b.textContent.includes("WhatsApp"));
+if(!waBtn)return;
+card.dataset.dot="1";waBtn.style.display="none";
+const dot=document.createElement("button");
+dot.textContent="⋮  আরও";dot.className="ghost";
+dot.onclick=()=>menu(card,waBtn);
+waBtn.after(dot);
+});
+}
+new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+fix();
+})();
+</script>
 </body>
 </html>
