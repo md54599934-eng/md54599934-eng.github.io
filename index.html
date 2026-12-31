@@ -1689,5 +1689,20 @@ new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
 fix();
 })();
 </script>
+<script>
+// বাইরের পুরনো হিসাব মুছুন বাটন লুকানো
+(function(){
+function hide(){
+document.querySelectorAll("#custList .card button").forEach(b=>{
+if(b.textContent.includes("পুরনো হিসাব মুছুন") ||
+   b.textContent.includes("WhatsApp")){
+b.style.display="none";
+}
+});
+}
+new MutationObserver(hide).observe(document.body,{childList:true,subtree:true});
+hide();
+})();
+</script>
 </body>
 </html>
