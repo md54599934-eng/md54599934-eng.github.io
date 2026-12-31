@@ -691,3 +691,49 @@ document.addEventListener('DOMContentLoaded', function () {
     } else if (depth()) history.back();
   });
 });
+// Luxury Ledger Logo
+(function () {
+  const logoSVG = `
+  <svg width="52" height="52" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f6e27a"/>
+        <stop offset="55%" stop-color="#d4af37"/>
+        <stop offset="100%" stop-color="#aa771c"/>
+      </linearGradient>
+      <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#e53935"/>
+        <stop offset="100%" stop-color="#8e0e0e"/>
+      </linearGradient>
+    </defs>
+    <rect x="4" y="4" width="92" height="92" rx="22" fill="#111111" stroke="url(#gold)" stroke-width="3"/>
+    <path d="M28 18 h42 a6 6 0 0 1 6 6 v52 a6 6 0 0 1 -6 6 H28 z" fill="url(#red)"/>
+    <path d="M28 18 v64" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M76 24 v52" stroke="rgba(255,255,255,0.35)" stroke-width="3"/>
+    <text x="52" y="62" text-anchor="middle" font-size="34" font-weight="bold" fill="url(#gold)" font-family="Georgia, serif">ট</text>
+  </svg>`;
+
+  function setLogo() {
+    // আগের লোগো ছবি থাকলে বদলে দাও
+    document.querySelectorAll('img[class*="logo"], img[id*="logo"], .logo img, header img').forEach(img => {
+      if (img.dataset.luxuryLogo) return;
+      img.dataset.luxuryLogo = "1";
+      const span = document.createElement("span");
+      span.innerHTML = logoSVG;
+      img.replaceWith(span);
+    });
+
+    // লোগো না থাকলে উপরে বসাও
+    if (!document.getElementById("luxury-logo")) {
+      const header = document.querySelector("header") || document.body;
+      const div = document.createElement("div");
+      div.id = "luxury-logo";
+      div.innerHTML = logoSVG;
+      div.style.cssText = "display:inline-flex;align-items:center;margin:8px;filter:drop-shadow(0 8px 18px rgba(212,175,55,.45));";
+      header.prepend(div);
+    }
+  }
+
+  new MutationObserver(setLogo).observe(document.body, { childList: true, subtree: true });
+  setLogo();
+})();
