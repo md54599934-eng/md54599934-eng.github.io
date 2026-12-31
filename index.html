@@ -1719,5 +1719,32 @@ const text=`আসসালামু আলাইকুম ${name}, আপনা
 window.location.href="sms:"+phone+"?body="+encodeURIComponent(text);
 },true);
 </script>
+<script>
+// প্রতিটা কাস্টমারের হিসাব দেখুন বাটন
+(function(){
+function fix(){
+document.querySelectorAll("#custList .card").forEach(card=>{
+if(card.dataset.hist)return;
+const rows=[...card.children].filter(el=>
+!["H3","P","BUTTON"].includes(el.tagName) &&
+el.textContent.includes("৳"));
+if(!rows.length)return;
+card.dataset.hist="1";
+rows.forEach(r=>r.style.display="none");
+const btn=document.createElement("button");
+btn.className="ghost";
+btn.textContent="📋 হিসাব দেখুন";
+btn.onclick=()=>{
+const open=rows[0].style.display==="none";
+rows.forEach(r=>r.style.display=open?"":"none");
+btn.textContent=open?"📋 হিসাব লুকান":"📋 হিসাব দেখুন";
+};
+rows[0].before(btn);
+});
+}
+new MutationObserver(fix).observe(document.body,{childList:true,subtree:true});
+fix();
+})();
+</script>
 </body>
 </html>
