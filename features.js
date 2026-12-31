@@ -82,3 +82,37 @@
     enterShop();
   };
 })();
+/* পুরনো (২ মাসের বেশি) পুরো শোধ হওয়া হিসাব মোছার বাটন */
+(function () {
+  function clearOld(id) {
+    const c = data.customers.find(x => x.id === id);
+    if (!c) return;
+    const limit = new Date();
+    limit.setMonth(limit.getMonth() - 2);
+    const list = (c.entries || []).slice().sort((a, b) => a.t - b.t);
+    // পুরনো অংশের যেখানে বাকি শূন্য হয়েছে, সে পর্যন্তই মোছা যাবে
+    let balance = 0, cut = 0;
+    list.forEach((x, i) => {
+      balance += Math.round(x.amt * 100) * (x.type === "due" ? 1 : -1);
+      if (balance === 0 && x.t < limit.getTime()) cut = i + 1;
+    });
+    if (!cut) return alert("মোছার মতো ২ মাসের পুরনো, পুরো শোধ হওয়া হিসাব নেই।");
+    if (!confirm(c.name + ": " + cut + "টি পুরনো হিসাব মুছবেন? আর ফেরত আনা যাবে না।")) return;
+    c.entries = list.slice(cut);
+    save();
+  }
+
+  function addButtons() {
+    document.querySelectorAll('#custList button[onclick^="wa("]').forEach(w => {
+      if (w.nextElementSibling && w.nextElementSibling.classList.contains("clearOld")) return;
+      const id = w.getAttribute("onclick").split("'")[1];
+      const b = document.createElement("button");
+      b.className = "danger clearOld";
+      b.textContent = "পুরনো হিসাব মুছুন";
+      b.onclick = () => clearOld(id);
+      w.after(b);
+    });
+  }
+  new MutationObserver(addButtons).observe(document.getElementById("custList"), { childList: true, subtree: true });
+  addButtons();
+})();
