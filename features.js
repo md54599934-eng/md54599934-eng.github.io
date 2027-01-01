@@ -834,3 +834,31 @@ el.after(btn);
 new MutationObserver(addShare).observe(document.body,{childList:true,subtree:true});
 addShare();
 })();
+/* কাস্টমার মুছুন বাটন: আরও মেনুর ভিতরে */
+(function () {
+  function delCust(id) {
+    const c = data.customers.find(x => x.id === id);
+    if (!c) return;
+    if (!confirm(c.name + " কাস্টমারকে পুরা মুছে ফেলবেন? তার সব হিসাবও মুছে যাবে, আর ফেরত আনা যাবে না।")) return;
+    data.customers = data.customers.filter(x => x.id !== id);
+    save();
+    document.querySelectorAll('body > div').forEach(o => {
+      if (o.style.position === 'fixed' && o.textContent.includes('বন্ধ করুন')) o.remove();
+    });
+  }
+  function addBtn() {
+    document.querySelectorAll('#custList button[onclick^="wa("]').forEach(w => {
+      const parent = w.parentElement;
+      if (!parent || parent.querySelector('.delCust')) return;
+      const id = w.getAttribute('onclick').split("'")[1];
+      const b = document.createElement('button');
+      b.className = 'danger delCust';
+      b.textContent = 'কাস্টমার মুছুন';
+      b.onclick = () => delCust(id);
+      const old = parent.querySelector('.clearOld');
+      if (old) old.after(b); else w.after(b);
+    });
+  }
+  new MutationObserver(addBtn).observe(document.getElementById('custList'), { childList: true, subtree: true });
+  addBtn();
+})();
