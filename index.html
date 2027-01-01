@@ -1985,5 +1985,15 @@ fix();
   };
 })();
 </script>
+<script>
+/* রেজিস্ট্রেশন থাকলে সরাসরি লগইন page */
+(function () {
+  var users = JSON.parse(localStorage.getItem('appUsers') || '[]');
+  if (users.length) {
+    var b = document.getElementById('goLoginBtn');
+    if (b) b.click();
+  }
+})();
+</script>
 </body>
 </html>
