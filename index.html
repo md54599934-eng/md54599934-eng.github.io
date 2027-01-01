@@ -1895,18 +1895,5 @@ fix();
   }, true);
 })();
 </script>
-<script>
-setInterval(function() {
-  document.querySelectorAll('*').forEach(function(e) {
-    if (e.children.length === 0 && e.textContent.includes('md54599934')) {
-      var bar = e;
-      while (bar.parentElement && bar.parentElement.offsetHeight < 90) {
-        bar = bar.parentElement;
-      }
-      bar.style.display = 'none';
-    }
-  });
-}, 500);
-</script>
 </body>
 </html>
