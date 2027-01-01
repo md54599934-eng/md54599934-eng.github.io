@@ -834,56 +834,7 @@ el.after(btn);
 new MutationObserver(addShare).observe(document.body,{childList:true,subtree:true});
 addShare();
 })();
-/* কাস্টমার মুছুন বাটন: আরও মেনুর ভিতরে */
-(function () {
-  function delCust(id) {
-    const c = data.customers.find(x => x.id === id);
-    if (!c) return;
-    if (!confirm(c.name + " কাস্টমারকে পুরা মুছে ফেলবেন? তার সব হিসাবও মুছে যাবে, আর ফেরত আনা যাবে না।")) return;
-    data.customers = data.customers.filter(x => x.id !== id);
-    save();
-    document.querySelectorAll('body > div').forEach(o => {
-      if (o.style.position === 'fixed' && o.textContent.includes('বন্ধ করুন')) o.remove();
-    });
-  }
-  function addBtn() {
-    document.querySelectorAll('#custList button[onclick^="wa("]').forEach(w => {
-      const parent = w.parentElement;
-      if (!parent || parent.querySelector('.delCust')) return;
-      const id = w.getAttribute('onclick').split("'")[1];
-      const b = document.createElement('button');
-      b.className = 'danger delCust';
-      b.textContent = 'কাস্টমার মুছুন';
-      b.onclick = () => delCust(id);
-      const old = parent.querySelector('.clearOld');
-      if (old) old.after(b); else w.after(b);
-    });
-  }
-  new MutationObserver(addBtn).observe(document.getElementById('custList'), { childList: true, subtree: true });
-  addBtn();
-})();
-/* ঠিক করা: কাস্টমার মুছুন বাইরে লুকানো, আরও-র ভিতরে দেখাবে */
-(function () {
-  var st = document.createElement('style');
-  st.textContent = '#custList .delCust{display:none!important}';
-  document.head.appendChild(st);
 
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('button');
-    if (!btn || !btn.textContent.includes('আরও')) return;
-
-    var card = btn, wa = null;
-    for (var i = 0; i < 6 && card; i++) {
-      wa = card.querySelector && card.querySelector('button[onclick^="wa("]');
-      if (wa) break;
-      card = card.parentElement;
-    }
-    if (!wa) return;
-    var id = wa.getAttribute('onclick').split("'")[1];
-    var nameEl = card.querySelector('b,strong,h3,h4');
-    var custName = nameEl ? nameEl.textContent.trim() : 'কাস্টমার';
-
-    setTimeout(function () {
       var modals = [].filter.call(document.querySelectorAll('body > div'), function (o) {
         return o.style.position === 'fixed' && o.textContent.includes('WhatsApp') && o.textContent.includes('বন্ধ করুন');
       });
