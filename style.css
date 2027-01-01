@@ -1,1 +1,25 @@
-
+:root{--bg:#06231c;--card:#0b3529;--btn:#5ee0b8;--btxt:#06231c;--ghost:#12493a;--txt:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:10px;background:var(--bg);color:var(--txt);font-family:sans-serif}
+main{width:100%;max-width:none;margin:0}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px}
+input,button,select{width:100%;padding:15px;margin:6px 0;border:0;border-radius:12px;font-size:17px;font-family:inherit}
+button{background:var(--btn);font-weight:bold;color:var(--btxt);cursor:pointer}
+.ghost{background:var(--ghost);color:var(--txt)}
+.danger{background:#ff8a8a;color:#06231c}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff22}
+.home{padding-top:8vh;text-align:center}
+.home button{padding:20px;font-size:19px}
+.center{text-align:center}
+.hide{display:none}
+#dots{width:52px;height:52px;border-radius:50%;font-size:26px;padding:0;float:right}
+#menu{position:fixed;top:70px;right:10px;width:240px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+#menu button{display:block;width:100%;margin:4px 0;text-align:left}
+img.shop{width:110px;height:110px;object-fit:cover;border-radius:50%}
+small{opacity:.8}
+.pw{display:flex;gap:8px;align-items:center}
+.pw input{flex:1}
+.pw button{width:64px;font-size:22px}
+.qr{background:#fff;color:#06231c;border-radius:16px;padding:20px;max-width:360px;margin:16px auto;text-align:center}
+.qr img{max-width:240px}
+.qr div img,.qr canvas{margin:auto}
