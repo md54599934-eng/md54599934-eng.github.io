@@ -1748,5 +1748,55 @@ fix();
 </script>
 <script src="payment.js"></script>
 <script src="link.js"></script>
+<script>
+/* কাস্টমার মুছুন: আরও মেনুর ভিতরে */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#custList .delCust{display:none!important}';
+  document.head.appendChild(st);
+
+  var lastId = null, lastName = 'কাস্টমার';
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button');
+    if (!btn || !btn.textContent.includes('আরও')) return;
+    var card = btn, wa = null;
+    for (var i = 0; i < 8 && card; i++) {
+      wa = card.querySelector && card.querySelector('button[onclick^="wa("]');
+      if (wa) break;
+      card = card.parentElement;
+    }
+    if (!wa) return;
+    lastId = wa.getAttribute('onclick').split("'")[1];
+    var n = card.querySelector('b,strong,h3,h4');
+    if (n) lastName = n.textContent.trim();
+  }, true);
+
+  function inject() {
+    document.querySelectorAll('button').forEach(function (closeBtn) {
+      if (!closeBtn.textContent.includes('বন্ধ করুন')) return;
+      var box = closeBtn.parentElement;
+      if (!box || !box.textContent.includes('WhatsApp')) return;
+      if (box.querySelector('.delCustIn')) return;
+      var b = document.createElement('button');
+      b.className = 'danger delCustIn';
+      b.textContent = 'কাস্টমার মুছুন';
+      b.style.cssText = 'display:block;width:100%;margin:8px 0';
+      b.onclick = function () {
+        if (!lastId) return alert('কাস্টমার পাওয়া যায়নি।');
+        if (!confirm(lastName + ' কাস্টমারকে পুরা মুছে ফেলবেন? তার সব হিসাবও মুছে যাবে, আর ফেরত আনা যাবে না।')) return;
+        data.customers = data.customers.filter(function (x) { return x.id !== lastId; });
+        save();
+        var o = closeBtn;
+        for (var i = 0; i < 5 && o; i++) {
+          if (o.style && o.style.position === 'fixed') { o.remove(); break; }
+          o = o.parentElement;
+        }
+      };
+      closeBtn.before(b);
+    });
+  }
+  new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
