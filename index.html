@@ -1872,22 +1872,6 @@ fix();
       } catch (e) { alert('Fingerprint set হয় নাই।'); }
     }
     enter(user);
-  };
 
-  $('fpBtn').onclick = async function () {
-    var withCred = users.filter(u => u.cred);
-    if (!withCred.length) return alert('আগে mail / ফোন আর password দিয়ে Login করে fingerprint set করুন।');
-    try {
-      var cred = await navigator.credentials.get({ publicKey: {
-        challenge: crypto.getRandomValues(new Uint8Array(32)),
-        allowCredentials: withCred.map(u => ({ type: 'public-key', id: ub64(u.cred) })),
-        userVerification: 'required'
-      }});
-      var user = withCred.find(u => u.cred === b64(cred.rawId));
-      if (user) enter(user);
-    } catch (e) { alert('Fingerprint মিলে নাই।'); }
-  };
-})();
-</script>
 </body>
 </html>
