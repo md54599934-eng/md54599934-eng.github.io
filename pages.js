@@ -119,3 +119,55 @@ function shareApp() {
   if (navigator.share) navigator.share({ text }).catch(() => {});
   else open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
+// QR পেজ (নতুন)
+let qrProvider = 'বিকাশ', qrType = 'পার্সোনাল';
+function qr() {
+  const s = JSON.parse(get('qrSet') || '{}');
+  qrProvider = s.provider || 'বিকাশ'; qrType = s.type || 'পার্সোনাল';
+  app.innerHTML = `<h2>📷 QR কোড</h2>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    ${['বিকাশ','নগদ','রকেট'].map(p=>`<button onclick="qrProvider='${p}';qrDraw()" id="qp-${p}">${p} পার্সোনাল</button>`).join('')}
+    <button onclick="qrType='মার্চেন্ট';qrDraw()" id="qp-merchant">মার্চেন্ট</button>
+  </div>
+  <div id="qrBox" style="margin-top:12px"></div>
+  <label>নাম</label><input id="qrName" value="${s.name||''}" placeholder="দোকানের নাম">
+  <label>মোবাইল নম্বর</label><input id="qrNum" inputmode="tel" value="${s.num||''}" placeholder="01XXXXXXXXX">
+  <label>টাকার পরিমাণ (না দিলেও চলবে)</label><input id="qrAmt" inputmode="numeric" placeholder="যেমন ৫০০">
+  <button onclick="qrMake()" style="width:100%">QR কোড বানান</button>
+  <label style="margin-top:14px">মার্চেন্ট QR-এর ছবি বসান</label>
+  <input type="file" accept="image/*" onchange="qrImg(this)">
+  <div id="qrSaved" style="text-align:center;margin-top:12px"></div>
+  <button onclick="qrShare()" style="width:100%">📤 অনলাইনে পাঠান / শেয়ার করুন</button>
+  <button onclick="home()" style="width:100%">⬅ হোম</button>`;
+  qrDraw();
+  if (s.img) document.getElementById('qrSaved').innerHTML = `<p>সেভ করা মার্চেন্ট QR</p><img src="${s.img}" style="max-width:260px;width:80%;border-radius:12px">`;
+  else if (s.num) qrMake();
+}
+function qrDraw() {
+  ['বিকাশ','নগদ','রকেট'].forEach(p=>{ const b=document.getElementById('qp-'+p); if(b) b.style.outline = (qrType==='পার্সোনাল'&&qrProvider===p)?'3px solid #fff':'none'; });
+  const m=document.getElementById('qp-merchant'); if(m) m.style.outline = qrType==='মার্চেন্ট'?'3px solid #fff':'none';
+  document.getElementById('qrBox').innerHTML = `<p style="text-align:center;font-size:18px">${qrType==='মার্চেন্ট'?'মার্চেন্ট':qrProvider+' পার্সোনাল'}</p>`;
+}
+function qrMake() {
+  const name=document.getElementById('qrName').value.trim(), num=document.getElementById('qrNum').value.trim(), amt=document.getElementById('qrAmt').value.trim();
+  if (!num) { alert('মোবাইল নম্বর দাও'); return; }
+  const s=JSON.parse(get('qrSet')||'{}');
+  Object.assign(s,{provider:qrProvider,type:qrType,name,num});
+  set('qrSet',JSON.stringify(s));
+  const text = `${qrProvider} ${qrType}\n${name}\n${num}` + (amt?`\nটাকা: ${amt}`:'');
+  document.getElementById('qrSaved').innerHTML =
+    `<p>${name} • ${num}</p><img style="background:#fff;padding:10px;border-radius:12px;max-width:260px;width:80%" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(text)}">`;
+}
+function qrImg(inp) {
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ const s=JSON.parse(get('qrSet')||'{}'); s.img=r.result; s.type='মার্চেন্ট'; set('qrSet',JSON.stringify(s)); qr(); };
+  r.readAsDataURL(f);
+}
+async function qrShare() {
+  const s=JSON.parse(get('qrSet')||'{}');
+  const text=`${s.provider||''} ${s.type||''} ${s.name||''} ${s.num||''}`;
+  if (typeof pushOnline==='function') pushOnline();
+  if (navigator.share) { try{ await navigator.share({title:'QR কোড',text,url:location.href}); }catch(e){} }
+  else alert('সেভ হইছে: '+text);
+}
