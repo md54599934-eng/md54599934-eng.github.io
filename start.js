@@ -17,3 +17,8 @@ function theme(n) {
 theme(+get('theme') || 0);
 home();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+function makeQR(text, id) {
+  const el = (id && document.getElementById(id)) || document.querySelector('.qr div') || document.getElementById('qr');
+  if (!el) return;
+  el.innerHTML = '<img alt="QR" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(text || '') + '">';
+}
