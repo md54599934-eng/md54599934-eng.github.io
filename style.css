@@ -39,3 +39,26 @@ main, #app {
   box-sizing: border-box;
 }
 * { box-sizing: border-box; }
+/* মেনু থ্রি ডটের নিচে, পেজ চওড়া */
+#menu, .menu, nav {
+  left:8px !important;
+  right:auto !important;
+  width:200px !important;
+  display:block !important;
+}
+#menu button, .menu button, nav button {
+  width:100% !important;
+  display:block;
+  margin:4px 0 !important;
+  text-align:left;
+}
+#app > *, #app .card, #app section {
+  width:100% !important;
+  max-width:none !important;
+  margin-left:0 !important;
+  margin-right:0 !important;
+}
+#app > button, #app > input, #app > select, #app > textarea {
+  width:100% !important;
+  display:block;
+}
