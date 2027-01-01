@@ -1872,6 +1872,118 @@ fix();
       } catch (e) { alert('Fingerprint set হয় নাই।'); }
     }
     enter(user);
+<script>
+/* Login system v2 */
+(function () {
+  if (sessionStorage.getItem('loggedInUser')) return;
+  var users = JSON.parse(localStorage.getItem('appUsers') || '[]');
+  function saveUsers() { localStorage.setItem('appUsers', JSON.stringify(users)); }
+  function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+  function ub64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+  var shop = users.find(u => u.type === 'shop');
+  var shopName = shop && shop.shopName ? shop.shopName : 'দোকান খাতা';
+  var regType = 'customer';
 
+  var box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;background:#0b2e25;color:#fff;z-index:999999;padding:24px;overflow:auto;font-family:sans-serif;text-align:center';
+  var inp = 'width:100%;padding:14px;margin:6px 0;border-radius:10px;border:0;box-sizing:border-box';
+  var btn = 'width:100%;padding:16px;margin:8px 0;border-radius:12px;border:0;background:#1db954;color:#fff;font-size:18px';
+  box.innerHTML = `
+    <div id="homeScr">
+      <div style="font-size:64px;margin-top:40px">📒</div>
+      <h1>${shopName}</h1>
+      <p>স্বাগতম! আপনি কে?</p>
+      <button id="shopRegBtn" style="${btn}">🏪 দোকান রেজিস্ট্রেশন</button>
+      <button id="custRegBtn" style="${btn};background:#14532d">👤 কাস্টমার রেজিস্ট্রেশন</button>
+      <button id="goLoginBtn" style="${btn};background:#fff;color:#0b2e25">লগইন</button>
+    </div>
+    <div id="regScr" style="display:none;text-align:left">
+      <h2 id="regTitle"></h2>
+      <input id="rgShop" placeholder="দোকানের নাম" style="${inp}">
+      <input id="rgName" placeholder="আপনার নাম" style="${inp}">
+      <input id="rgId" placeholder="Mail অথবা ফোন নম্বর" style="${inp}">
+      <input id="rgPass" type="password" placeholder="Password" style="${inp}">
+      <button id="rgBtn" style="${btn}">রেজিস্ট্রেশন</button>
+      <button class="backBtn" style="${btn};background:#14532d">← ফিরে যান</button>
+    </div>
+    <div id="loginScr" style="display:none;text-align:left">
+      <h2 style="text-align:center">${shopName}</h2>
+      <h3>লগইন</h3>
+      <input id="liId" placeholder="Mail অথবা ফোন নম্বর" style="${inp}">
+      <input id="liPass" type="password" placeholder="Password" style="${inp}">
+      <button id="liBtn" style="${btn}">লগইন</button>
+      <button id="fpBtn" style="${btn};background:#14532d">👆 Fingerprint দিয়ে ঢুকুন</button>
+      <button class="backBtn" style="${btn};background:#14532d">← ফিরে যান</button>
+    </div>`;
+  document.body.appendChild(box);
+  var $ = id => box.querySelector('#' + id);
+  function show(id) {
+    ['homeScr','regScr','loginScr'].forEach(s => $(s).style.display = s === id ? 'block' : 'none');
+  }
+  box.querySelectorAll('.backBtn').forEach(b => b.onclick = () => show('homeScr'));
+
+  function openReg(type) {
+    regType = type;
+    $('regTitle').textContent = type === 'shop' ? 'দোকান রেজিস্ট্রেশন' : 'কাস্টমার রেজিস্ট্রেশন';
+    $('rgShop').style.display = type === 'shop' ? 'block' : 'none';
+    show('regScr');
+  }
+  $('shopRegBtn').onclick = () => openReg('shop');
+  $('custRegBtn').onclick = () => openReg('customer');
+  $('goLoginBtn').onclick = () => show('loginScr');
+
+  $('rgBtn').onclick = function () {
+    var name = $('rgName').value.trim(), id = $('rgId').value.trim().toLowerCase(), pass = $('rgPass').value;
+    var sName = $('rgShop').value.trim();
+    if (!name || !id || !pass) return alert('সব ঘর পূরণ করুন।');
+    if (regType === 'shop' && !sName) return alert('দোকানের নাম দিন।');
+    if (users.find(u => u.id === id)) return alert('এই mail / ফোন নম্বর দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।');
+    users.push({ name: name, id: id, pass: pass, type: regType, shopName: sName, cred: null });
+    saveUsers();
+    alert('রেজিস্ট্রেশন হয়ে গেছে। এখন লগইন করুন।');
+    show('loginScr');
+    $('liId').value = id;
+  };
+
+  function enter(user) {
+    sessionStorage.setItem('loggedInUser', JSON.stringify({ name: user.name, id: user.id, type: user.type }));
+    box.remove();
+  }
+
+  $('liBtn').onclick = async function () {
+    var id = $('liId').value.trim().toLowerCase(), pass = $('liPass').value;
+    var user = users.find(u => u.id === id && u.pass === pass);
+    if (!user) return alert('Mail / ফোন নম্বর অথবা password ভুল।');
+    if (!user.cred && window.PublicKeyCredential && confirm('Fingerprint set করবেন? তাহলে পরের বার শুধু fingerprint দিলেই ঢুকতে পারবেন।')) {
+      try {
+        var cred = await navigator.credentials.create({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          rp: { name: shopName },
+          user: { id: new TextEncoder().encode(user.id), name: user.id, displayName: user.name },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+        }});
+        user.cred = b64(cred.rawId); saveUsers();
+        alert('Fingerprint set হয়ে গেছে।');
+      } catch (e) { alert('Fingerprint set হয় নাই।'); }
+    }
+    enter(user);
+  };
+
+  $('fpBtn').onclick = async function () {
+    var withCred = users.filter(u => u.cred);
+    if (!withCred.length) return alert('আগে mail / ফোন আর password দিয়ে লগইন করে fingerprint set করুন।');
+    try {
+      var cred = await navigator.credentials.get({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        allowCredentials: withCred.map(u => ({ type: 'public-key', id: ub64(u.cred) })),
+        userVerification: 'required'
+      }});
+      var user = withCred.find(u => u.cred === b64(cred.rawId));
+      if (user) enter(user);
+    } catch (e) { alert('Fingerprint মিলে নাই।'); }
+  };
+})();
+</script>
 </body>
 </html>
