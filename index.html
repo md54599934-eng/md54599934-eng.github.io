@@ -1798,6 +1798,102 @@ fix();
   new MutationObserver(inject).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
-  
+  <script>
+/* শুধু লগইন page বদলানো, প্রথম page আগের মতোই */
+(function () {
+  var bypass = false;
+  function b64(buf) { return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+  function ub64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+  function fpUsers() { return JSON.parse(localStorage.getItem('fpUsers') || '[]'); }
+  function saveFp(u) { localStorage.setItem('fpUsers', JSON.stringify(u)); }
+
+  function enterOriginal(id, pass) {
+    var answers = ['1', id, pass, id, pass];
+    var oldPrompt = window.prompt;
+    window.prompt = function () { return answers.length ? answers.shift() : null; };
+    bypass = true;
+    document.querySelectorAll('button').forEach(function (b) {
+      if (b.textContent.trim() === 'লগইন করুন') b.click();
+    });
+    setTimeout(function () {
+      document.querySelectorAll('button').forEach(function (b) {
+        if (b.textContent.includes('পাসওয়ার্ড দিয়ে')) b.click();
+      });
+    }, 400);
+    setTimeout(function () { window.prompt = oldPrompt; bypass = false; }, 4000);
+  }
+
+  function showLogin() {
+    if (document.getElementById('newLoginPage')) return;
+    var box = document.createElement('div');
+    box.id = 'newLoginPage';
+    box.style.cssText = 'position:fixed;inset:0;background:#0b2e25;color:#fff;z-index:999999;padding:24px;font-family:sans-serif;overflow:auto';
+    var inp = 'width:100%;padding:15px;margin:7px 0;border-radius:12px;border:0;box-sizing:border-box;font-size:17px';
+    var btn = 'width:100%;padding:16px;margin:8px 0;border-radius:12px;border:0;background:#1db954;color:#fff;font-size:18px';
+    box.innerHTML =
+      '<h2 style="text-align:center;margin-top:50px">লগইন করুন</h2>' +
+      '<input id="nlId" placeholder="ফোন নম্বর অথবা mail" style="' + inp + '">' +
+      '<input id="nlPass" type="password" placeholder="Password" style="' + inp + '">' +
+      '<button id="nlBtn" style="' + btn + '">লগইন</button>' +
+      '<button id="nlFp" style="' + btn + ';background:#14532d">👆 Fingerprint দিয়ে লগইন</button>' +
+      '<button id="nlBack" style="' + btn + ';background:transparent;border:1px solid #7CFC9A">← ফিরে যান</button>';
+    document.body.appendChild(box);
+
+    box.querySelector('#nlBack').onclick = function () { box.remove(); };
+
+    box.querySelector('#nlBtn').onclick = async function () {
+      var id = box.querySelector('#nlId').value.trim();
+      var pass = box.querySelector('#nlPass').value;
+      if (!id || !pass) return alert('ফোন নম্বর / mail আর password দিন।');
+      var list = fpUsers();
+      var me = list.find(u => u.id === id.toLowerCase());
+      if (!me && window.PublicKeyCredential &&
+          confirm('Fingerprint set করবেন? তাহলে পরের বার শুধু fingerprint দিলেই লগইন হবে।')) {
+        try {
+          var cred = await navigator.credentials.create({ publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            rp: { name: 'Smart Tali Khata' },
+            user: { id: new TextEncoder().encode(id), name: id, displayName: id },
+            pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+            authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }
+          }});
+          list.push({ id: id.toLowerCase(), pass: pass, cred: b64(cred.rawId) });
+          saveFp(list);
+          alert('Fingerprint set হয়ে গেছে।');
+        } catch (e) { alert('Fingerprint set হয় নাই, password দিয়েই লগইন হইতেছে।'); }
+      }
+      box.remove();
+      enterOriginal(id, pass);
+    };
+
+    box.querySelector('#nlFp').onclick = async function () {
+      var list = fpUsers().filter(u => u.cred);
+      if (!list.length) return alert('আগে ফোন / mail আর password দিয়ে একবার লগইন করে fingerprint set করুন।');
+      try {
+        var cred = await navigator.credentials.get({ publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: list.map(u => ({ type: 'public-key', id: ub64(u.cred) })),
+          userVerification: 'required'
+        }});
+        var me = list.find(u => u.cred === b64(cred.rawId));
+        if (!me) return alert('Fingerprint মিলে নাই।');
+        box.remove();
+        enterOriginal(me.id, me.pass);
+      } catch (e) { alert('Fingerprint মিলে নাই।'); }
+    };
+  }
+
+  document.addEventListener('click', function (e) {
+    if (bypass) return;
+    var b = e.target.closest && e.target.closest('button');
+    if (b && b.textContent.trim() === 'লগইন করুন' &&
+        document.body.textContent.includes('Smart Tali Khata')) {
+      e.preventDefault();
+      e.stopPropagation();
+      showLogin();
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
