@@ -862,3 +862,47 @@ addShare();
   new MutationObserver(addBtn).observe(document.getElementById('custList'), { childList: true, subtree: true });
   addBtn();
 })();
+/* ঠিক করা: কাস্টমার মুছুন বাইরে লুকানো, আরও-র ভিতরে দেখাবে */
+(function () {
+  var st = document.createElement('style');
+  st.textContent = '#custList .delCust{display:none!important}';
+  document.head.appendChild(st);
+
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('button');
+    if (!btn || !btn.textContent.includes('আরও')) return;
+
+    var card = btn, wa = null;
+    for (var i = 0; i < 6 && card; i++) {
+      wa = card.querySelector && card.querySelector('button[onclick^="wa("]');
+      if (wa) break;
+      card = card.parentElement;
+    }
+    if (!wa) return;
+    var id = wa.getAttribute('onclick').split("'")[1];
+    var nameEl = card.querySelector('b,strong,h3,h4');
+    var custName = nameEl ? nameEl.textContent.trim() : 'কাস্টমার';
+
+    setTimeout(function () {
+      var modals = [].filter.call(document.querySelectorAll('body > div'), function (o) {
+        return o.style.position === 'fixed' && o.textContent.includes('WhatsApp') && o.textContent.includes('বন্ধ করুন');
+      });
+      var modal = modals[modals.length - 1];
+      if (!modal || modal.querySelector('.delCustIn')) return;
+      var closeBtn = [].find.call(modal.querySelectorAll('button'), function (b) {
+        return b.textContent.includes('বন্ধ করুন');
+      });
+      var b = document.createElement('button');
+      b.className = 'danger delCustIn';
+      b.textContent = 'কাস্টমার মুছুন';
+      b.style.cssText = 'display:block;width:100%;margin:8px 0';
+      b.onclick = function () {
+        if (!confirm(custName + ' কাস্টমারকে পুরা মুছে ফেলবেন? তার সব হিসাবও মুছে যাবে, আর ফেরত আনা যাবে না।')) return;
+        data.customers = data.customers.filter(function (x) { return x.id !== id; });
+        save();
+        modal.remove();
+      };
+      if (closeBtn) closeBtn.before(b); else modal.appendChild(b);
+    }, 100);
+  }, true);
+})();
