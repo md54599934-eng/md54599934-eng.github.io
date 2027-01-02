@@ -24,3 +24,7 @@ window.alert = function (msg) { msgQueue.push(String(msg)); showMsg(); };
 // অ্যাপ চালু
 theme(+get('theme') || 0);
 home();
+addEventListener('click', () => {
+  if (!history.state || !history.state.tk) history.pushState({ tk: 1 }, '');
+}, true);
+addEventListener('popstate', () => { if (logged) shopPage(); else home(); });
