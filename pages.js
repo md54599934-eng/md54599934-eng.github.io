@@ -315,19 +315,22 @@ new MutationObserver(() => {
   share.parentNode.insertBefore(item, share);
 }).observe(document.body, { childList: true, subtree: true });
 // Back button fix
-let isBack = false;
-const _showPage = window.showPage;
+let pageStack = [];
+const _page = window.page;
 
-window.showPage = function (id) {
-  if (!isBack) {
-    history.pushState({ page: id }, '', '#' + id);
+window.page = function (h) {
+  if (pageStack[pageStack.length - 1] !== h) {
+    pageStack.push(h);
+    history.pushState({ i: pageStack.length }, '');
   }
-  _showPage(id);
+  _page(h);
 };
 
-window.addEventListener('popstate', function (e) {
-  isBack = true;
-  const id = (e.state && e.state.page) ? e.state.page : 'home';
-  _showPage(id);
-  isBack = false;
+window.addEventListener('popstate', function () {
+  if (pageStack.length > 1) {
+    pageStack.pop();
+    _page(pageStack[pageStack.length - 1]);
+  } else {
+    history.back();
+  }
 });
