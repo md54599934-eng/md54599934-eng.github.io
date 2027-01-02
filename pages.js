@@ -287,3 +287,30 @@ function about() {
   h += btn('← ফিরে যান', logged ? 'settings()' : 'home()', 'ghost');
   show(h);
 }
+function contact() {
+  const num = '01751362806';
+  let h = '<h2 class="center">সমস্যা হলে যোগাযোগ করুন</h2>';
+  h += '<div class="card center"><p>অ্যাপে কোনো সমস্যা হলে, কিছু না বুঝলে,<br>' +
+    'অথবা নতুন কিছু যোগ করতে চাইলে যোগাযোগ করুন।</p>' +
+    '<h3>নুর ইসলাম</h3><p>' + num + '</p></div>';
+  h += btn('📞 ফোন করুন', "location.href='tel:+88" + num + "'");
+  h += btn('💬 WhatsApp-এ মেসেজ করুন',
+    "location.href='https://wa.me/88" + num +
+    "?text=" + encodeURIComponent('আসসালামু আলাইকুম, স্মার্ট টালি খাতা অ্যাপে একটা সমস্যা হচ্ছে।') + "'");
+  h += btn('📋 নাম্বার কপি করুন', "copyNum('" + num + "')", 'ghost');
+  h += btn('← ফিরে যান', logged ? 'shopPage()' : 'home()', 'ghost');
+  show(h);
+}
+// তিন ডট মেনুতে যোগাযোগের অপশন যোগ করা
+new MutationObserver(() => {
+  if (document.getElementById('contactItem')) return;
+  const share = [...document.querySelectorAll('button')]
+    .find(b => b.textContent.includes('বন্ধুকে শেয়ার করুন'));
+  if (!share) return;
+  const item = share.cloneNode(true);
+  item.id = 'contactItem';
+  item.textContent = '📞 সমস্যা হলে যোগাযোগ করুন';
+  item.removeAttribute('onclick');
+  item.onclick = contact;
+  share.parentNode.insertBefore(item, share);
+}).observe(document.body, { childList: true, subtree: true });
