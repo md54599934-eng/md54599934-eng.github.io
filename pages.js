@@ -314,3 +314,20 @@ new MutationObserver(() => {
   item.onclick = contact;
   share.parentNode.insertBefore(item, share);
 }).observe(document.body, { childList: true, subtree: true });
+// Back button fix
+let isBack = false;
+const _showPage = window.showPage;
+
+window.showPage = function (id) {
+  if (!isBack) {
+    history.pushState({ page: id }, '', '#' + id);
+  }
+  _showPage(id);
+};
+
+window.addEventListener('popstate', function (e) {
+  isBack = true;
+  const id = (e.state && e.state.page) ? e.state.page : 'home';
+  _showPage(id);
+  isBack = false;
+});
